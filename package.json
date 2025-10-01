@@ -7,8 +7,8 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "build:android": "eas build --platform android --local",
-    "build:ios": "eas build --platform ios --local",
+    "build:android": "eas build --platform android --local --profile development",
+    "build:ios": "eas build --platform ios --local --profile development",
     "clean": "rm -rf node_modules package-lock.json .expo .expo-shared && npm cache clean --force"
   },
   "dependencies": {
