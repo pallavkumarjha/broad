@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { responsive, spacing, typography, shadows } from '../../styles/responsive';
+import { responsive, spacing, typography } from '../../styles/responsive';
 import type { Theme } from '../../styles/theme';
 
 interface CreateStylesParams {
@@ -9,180 +9,104 @@ interface CreateStylesParams {
 
 export const createStyles = ({ colors, isDark }: CreateStylesParams) =>
   StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    pageHeaderSticky: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.sm,
+      backgroundColor: colors.background,
+    },
+    pageTitle: {
+      fontSize: typography.h1,
+      fontWeight: '700',
+      color: colors.accent,
+      letterSpacing: 0.5,
+    },
     container: {
       flex: 1,
+      backgroundColor: colors.background,
     },
     content: {
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.xl,
-      paddingBottom: spacing.xxl,
+      paddingBottom: spacing.xxl + spacing.lg,
       gap: spacing.xl,
     },
-    heroCard: {
-      backgroundColor: isDark ? colors.surfaceVariant : colors.surface,
-      borderRadius: spacing.xxl,
-      padding: spacing.xl,
-      borderWidth: 1,
-      borderColor: colors.borderLight,
-      gap: spacing.md,
-      ...shadows.md,
+    header: {
+      gap: spacing.sm,
     },
-    heroTopRow: {
+    stepRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      gap: spacing.sm,
     },
-    heroBadge: {
-      borderRadius: spacing.lg,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.xs / 2,
-      backgroundColor: isDark
-        ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(26, 26, 26, 0.05)',
-    },
-    heroBadgeLabel: {
+    stepCount: {
       fontSize: typography.caption,
       fontWeight: '600',
-      letterSpacing: 0.8,
+      letterSpacing: 0.6,
       textTransform: 'uppercase',
       color: colors.textSecondary,
     },
-    progressPercent: {
-      fontSize: typography.small,
+    stepProgress: {
+      fontSize: typography.caption,
       fontWeight: '600',
-      color: colors.accent,
-    },
-    heroTitle: {
-      fontSize: typography.h3,
-      fontWeight: '700',
       color: colors.text,
     },
-    heroSubtitle: {
-      fontSize: typography.body,
-      color: colors.textSecondary,
-      lineHeight: typography.body * 1.4,
-    },
-    heroSubMetaRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    },
-    heroSubMetaText: {
-      fontSize: typography.caption,
-      color: colors.textTertiary,
-    },
     progressTrack: {
-      height: responsive.spacing(5),
-      borderRadius: responsive.spacing(3),
+      height: responsive.spacing(4),
+      borderRadius: responsive.spacing(2),
       backgroundColor: isDark
-        ? 'rgba(255, 255, 255, 0.08)'
+        ? 'rgba(255, 255, 255, 0.1)'
         : 'rgba(26, 26, 26, 0.08)',
       overflow: 'hidden',
     },
     progressFill: {
       height: '100%',
-      borderRadius: responsive.spacing(3),
+      borderRadius: responsive.spacing(2),
       backgroundColor: colors.accent,
     },
-    heroMetaRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: spacing.sm,
-    },
-    heroMeta: {
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.xs,
-      borderRadius: spacing.lg,
-      backgroundColor: isDark
-        ? 'rgba(255, 255, 255, 0.05)'
-        : 'rgba(26, 26, 26, 0.05)',
-    },
-    heroMetaLabel: {
-      fontSize: typography.caption,
-      fontWeight: '600',
+    headerTitle: {
+      fontSize: typography.h3,
+      fontWeight: '700',
       color: colors.text,
     },
-    heroDivider: {
-      height: 1,
-      backgroundColor: colors.borderLight,
-      marginTop: spacing.sm,
-    },
-    stepIndicatorRow: {
-      flexDirection: 'row',
-      gap: spacing.sm,
-      marginTop: spacing.sm,
-    },
-    stepIndicator: {
-      flex: 1,
-      borderRadius: spacing.lg,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      backgroundColor: isDark
-        ? 'rgba(255, 255, 255, 0.04)'
-        : 'rgba(26, 26, 26, 0.04)',
-      borderWidth: 1,
-      borderColor: colors.borderLight,
-    },
-    stepIndicatorActive: {
-      borderColor: colors.accent,
-      backgroundColor: isDark
-        ? 'rgba(255, 107, 53, 0.22)'
-        : 'rgba(255, 107, 53, 0.12)',
-    },
-    stepIndicatorComplete: {
-      borderColor: colors.accent,
-      backgroundColor: isDark
-        ? 'rgba(255, 107, 53, 0.18)'
-        : 'rgba(255, 107, 53, 0.16)',
-    },
-    stepIndicatorLabel: {
-      fontSize: typography.caption,
-      fontWeight: '600',
+    headerSubtitle: {
+      fontSize: typography.body,
       color: colors.textSecondary,
-      textTransform: 'uppercase',
+      lineHeight: typography.body * 1.4,
     },
-    stepIndicatorLabelActive: {
-      color: colors.accent,
-    },
-    section: {
-      gap: spacing.md,
-    },
-    card: {
-      backgroundColor: isDark ? colors.surfaceVariant : colors.surface,
-      borderRadius: spacing.xl,
-      padding: spacing.xl,
-      borderWidth: 1,
-      borderColor: colors.border,
+    formSurface: {
       gap: spacing.lg,
+      paddingVertical: spacing.lg,
     },
-    fieldGroup: {
+    inlineGroup: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: spacing.md,
     },
-    fieldHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
+    fieldSet: {
       gap: spacing.sm,
+      flexGrow: 1,
     },
-    fieldLabel: {
+    fieldSetCompact: {
+      minWidth: responsive.spacing(120),
+      maxWidth: '48%',
+    },
+    fieldTitle: {
       fontSize: typography.body,
       fontWeight: '600',
       color: colors.text,
     },
-    prefillTag: {
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.xs / 2,
-      borderRadius: spacing.lg,
-      backgroundColor: isDark
-        ? 'rgba(255, 255, 255, 0.08)'
-        : 'rgba(26, 26, 26, 0.05)',
-    },
-    prefillTagLabel: {
+    fieldHint: {
       fontSize: typography.caption,
-      fontWeight: '600',
       color: colors.textSecondary,
+      lineHeight: typography.caption * 1.6,
     },
-    input: {
+    inputControl: {
       borderRadius: spacing.lg,
       borderWidth: 1,
       borderColor: colors.border,
@@ -190,47 +114,76 @@ export const createStyles = ({ colors, isDark }: CreateStylesParams) =>
       paddingVertical: spacing.md,
       fontSize: typography.body,
       color: colors.text,
-      backgroundColor: isDark ? colors.surface : colors.background,
+      backgroundColor: isDark ? colors.surface : colors.surface,
     },
     inputMultiline: {
-      minHeight: responsive.spacing(72),
+      minHeight: responsive.spacing(80),
       textAlignVertical: 'top',
       lineHeight: typography.body * 1.5,
     },
-    helperText: {
+    pickerTrigger: {
+      borderRadius: spacing.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      backgroundColor: isDark ? colors.surface : colors.surface,
+    },
+    pickerValue: {
+      fontSize: typography.body,
+      color: colors.text,
+      fontWeight: '600',
+    },
+    datePickerContainer: {
+      marginTop: spacing.sm,
+      borderRadius: spacing.lg,
+      borderWidth: 1,
+      borderColor: colors.borderLight,
+      backgroundColor: isDark ? colors.surfaceVariant : colors.surface,
+      padding: spacing.md,
+      gap: spacing.sm,
+    },
+    datePickerDismiss: {
+      alignSelf: 'flex-end',
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xs,
+    },
+    datePickerDismissLabel: {
       fontSize: typography.caption,
-      color: colors.textSecondary,
+      fontWeight: '600',
+      color: colors.accent,
     },
     optionGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: spacing.sm,
     },
-    optionPill: {
-      borderRadius: spacing.xl,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
+    optionTile: {
+      borderRadius: spacing.lg,
       borderWidth: 1,
       borderColor: colors.border,
-      backgroundColor: isDark ? colors.surface : colors.background,
-      minWidth: responsive.spacing(96),
+      backgroundColor: isDark ? colors.surface : colors.surface,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.md,
       gap: spacing.xs,
+      flexGrow: 1,
+      minWidth: responsive.spacing(132),
     },
-    optionPillActive: {
+    optionTileActive: {
       borderColor: colors.accent,
       backgroundColor: isDark
-        ? 'rgba(255, 107, 53, 0.2)'
+        ? 'rgba(255, 107, 53, 0.18)'
         : 'rgba(255, 107, 53, 0.12)',
     },
-    optionLabel: {
+    optionTitle: {
       fontSize: typography.body,
       fontWeight: '600',
       color: colors.text,
     },
-    optionLabelActive: {
+    optionTitleActive: {
       color: colors.accent,
     },
-    optionDescription: {
+    optionCopy: {
       fontSize: typography.caption,
       color: colors.textSecondary,
       lineHeight: typography.caption * 1.6,
@@ -240,15 +193,16 @@ export const createStyles = ({ colors, isDark }: CreateStylesParams) =>
       flexWrap: 'wrap',
       gap: spacing.sm,
     },
-    chip: {
+    chipButton: {
       borderRadius: spacing.lg,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.xs,
-      backgroundColor: isDark
-        ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(26, 26, 26, 0.04)',
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: isDark ? colors.surface : colors.surface,
     },
-    chipActive: {
+    chipButtonActive: {
+      borderColor: colors.accent,
       backgroundColor: colors.accent,
     },
     chipLabel: {
@@ -259,45 +213,10 @@ export const createStyles = ({ colors, isDark }: CreateStylesParams) =>
     chipLabelActive: {
       color: colors.surface,
     },
-    summaryCard: {
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: spacing.xl,
-      padding: spacing.lg,
-      backgroundColor: isDark
-        ? 'rgba(255, 255, 255, 0.04)'
-        : 'rgba(26, 26, 26, 0.02)',
-      gap: spacing.sm,
-    },
-    summaryTitle: {
-      fontSize: typography.body,
-      fontWeight: '600',
-      color: colors.text,
-    },
-    summaryRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      gap: spacing.sm,
-    },
-    summaryLabel: {
-      fontSize: typography.small,
-      color: colors.textSecondary,
-    },
-    summaryValue: {
-      fontSize: typography.small,
-      fontWeight: '600',
-      color: colors.text,
-    },
-    divider: {
-      height: 1,
-      backgroundColor: colors.borderLight,
-      marginVertical: spacing.sm,
-    },
     safetyList: {
       gap: spacing.sm,
     },
-    safetyRow: {
+    safetyItem: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -306,41 +225,47 @@ export const createStyles = ({ colors, isDark }: CreateStylesParams) =>
       borderRadius: spacing.lg,
       borderWidth: 1,
       borderColor: colors.border,
-      backgroundColor: isDark ? colors.surface : colors.background,
+      backgroundColor: isDark ? colors.surface : colors.surface,
       gap: spacing.sm,
+    },
+    safetyItemActive: {
+      borderColor: colors.accent,
+      backgroundColor: isDark
+        ? 'rgba(255, 107, 53, 0.2)'
+        : 'rgba(255, 107, 53, 0.12)',
     },
     safetyLabel: {
       fontSize: typography.body,
       color: colors.text,
       flex: 1,
     },
-    safetyToggle: {
-      width: responsive.spacing(36),
-      height: responsive.spacing(20),
-      borderRadius: responsive.spacing(10),
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: isDark
-        ? 'rgba(255, 255, 255, 0.06)'
-        : 'rgba(26, 26, 26, 0.08)',
-      alignItems: 'flex-start',
-      padding: spacing.xs / 2,
+    safetyLabelActive: {
+      color: colors.text,
+      fontWeight: '600',
     },
-    safetyToggleActive: {
-      borderColor: colors.accent,
-      backgroundColor: colors.accent,
-      alignItems: 'flex-end',
-    },
-    safetyThumb: {
+    safetyIndicator: {
       width: responsive.spacing(16),
       height: responsive.spacing(16),
       borderRadius: responsive.spacing(8),
-      backgroundColor: colors.surface,
+      backgroundColor: isDark ? colors.borderLight : colors.border,
     },
-    buttonGroup: {
+    safetyIndicatorActive: {
+      backgroundColor: colors.accent,
+    },
+    actionGroup: {
+      gap: spacing.md,
+      paddingTop: spacing.lg,
+      borderTopWidth: 1,
+      borderTopColor: colors.borderLight,
+      paddingBottom: spacing.xxl,
+    },
+    actionRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
       gap: spacing.sm,
     },
     primaryButton: {
+      flex: 1,
       borderRadius: spacing.xl,
       overflow: 'hidden',
     },
@@ -348,6 +273,7 @@ export const createStyles = ({ colors, isDark }: CreateStylesParams) =>
       opacity: 0.4,
     },
     primaryButtonGradient: {
+      width: '100%',
       paddingVertical: spacing.md,
       alignItems: 'center',
       justifyContent: 'center',
@@ -357,27 +283,35 @@ export const createStyles = ({ colors, isDark }: CreateStylesParams) =>
       fontWeight: '700',
       color: colors.surface,
     },
-    secondaryRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      gap: spacing.sm,
-    },
-    secondarySlot: {
+    secondaryButton: {
       flex: 1,
+      borderRadius: spacing.xl,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingVertical: spacing.md,
+      backgroundColor: isDark ? colors.surface : colors.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+      alignSelf: 'stretch',
     },
-    secondaryAction: {
-      paddingVertical: spacing.sm,
-    },
-    secondaryLabel: {
-      fontSize: typography.caption,
-      color: colors.textSecondary,
-    },
-    secondaryLabelStrong: {
+    secondaryButtonLabel: {
+      fontSize: typography.body,
       color: colors.text,
       fontWeight: '600',
     },
-    secondaryAlignRight: {
-      alignItems: 'flex-end',
+    draftButton: {
+      borderRadius: spacing.xl,
+      borderWidth: 1,
+      borderColor: colors.border,
+      paddingVertical: spacing.md,
+      backgroundColor: isDark ? colors.surface : colors.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+      alignSelf: 'stretch',
+    },
+    draftButtonLabel: {
+      fontSize: typography.body,
+      color: colors.textSecondary,
+      fontWeight: '600',
     },
   });

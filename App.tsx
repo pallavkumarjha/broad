@@ -11,6 +11,7 @@ import {
   DEFAULT_COUNTRY,
   type CountryOption,
 } from './src/constants/countryCodes';
+import { userProfile } from './src/data/profile';
 
 type AuthStep = 'welcome' | 'login' | 'otp';
 
@@ -98,10 +99,11 @@ export default function App() {
     await new Promise((resolve) => setTimeout(resolve, 1200));
 
     setUser({
-      id: '1',
-      name: 'John Doe',
-      phone: phoneState.dialedNumber,
-      email: 'john@example.com',
+      id: userProfile.id,
+      name: userProfile.fullName,
+      phone: userProfile.phone,
+      email: userProfile.email,
+      avatar: userProfile.avatarUrl ?? null,
     });
 
     setLoading(false);
@@ -167,11 +169,7 @@ export default function App() {
   return (
     <>
       <Animated.View style={{ flex: 1, opacity: fadeAnim }}>
-        <HomeScreen
-          name={user.name}
-          phone={user.phone}
-          onLogout={handleLogout}
-        />
+        <HomeScreen onLogout={handleLogout} />
       </Animated.View>
       <StatusBar
         style={theme.isDark ? 'light' : 'dark'}

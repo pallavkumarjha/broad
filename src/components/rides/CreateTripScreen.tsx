@@ -1,5 +1,6 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -7,8 +8,11 @@ import {
   View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import DateTimePicker, {
+  DateTimePickerAndroid,
+  DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
 import { useTheme } from '../../hooks/useTheme';
-import { useAppStore } from '../../store';
 import { createStyles } from './CreateTripScreen.styles';
 
 type Option = {
@@ -27,16 +31,12 @@ type FieldKey =
   | 'rideName'
   | 'rideTagline'
   | 'rideDate'
-  | 'timeWindow'
+  | 'meetTime'
   | 'meetLocation'
-  | 'routeNotes'
   | 'pace'
-  | 'terrain'
   | 'distance'
-  | 'experience'
   | 'maxRiders'
   | 'gearCallout'
-  | 'crewContribution'
   | 'commSignals'
   | 'safetySelections';
 
@@ -65,24 +65,6 @@ const paceOptions: Option[] = [
   },
 ];
 
-const terrainOptions: Option[] = [
-  {
-    label: 'Urban waterfront',
-    value: 'urban',
-    description: 'Smooth pavement and skyline views.',
-  },
-  {
-    label: 'Hudson twisties',
-    value: 'canyon',
-    description: 'Sweeping curves and elevation changes.',
-  },
-  {
-    label: 'Backroads mix',
-    value: 'mixed',
-    description: 'Blend of scenic detours and fast straights.',
-  },
-];
-
 const distanceOptions: Option[] = [
   {
     label: '62 km',
@@ -98,24 +80,6 @@ const distanceOptions: Option[] = [
     label: '110 km',
     value: 'long',
     description: 'Extended sweepers · back by lunch.',
-  },
-];
-
-const experienceOptions: Option[] = [
-  {
-    label: 'Open to all',
-    value: 'open',
-    description: 'Confident city riders welcome.',
-  },
-  {
-    label: 'Intermediate',
-    value: 'intermediate',
-    description: 'Comfortable with highway pace + group riding.',
-  },
-  {
-    label: 'Advanced',
-    value: 'advanced',
-    description: 'Experienced with staggered pack etiquette.',
   },
 ];
 
@@ -135,21 +99,21 @@ const steps: StepDefinition[] = [
   },
   {
     id: 'schedule',
-    title: 'Schedule & route',
-    subtitle: 'Lock in timing, meetup details, and the quick route snapshot.',
-    fields: ['rideDate', 'timeWindow', 'meetLocation', 'routeNotes'],
+    title: 'Schedule & meet',
+    subtitle: 'Lock the date, meetup details, and rollout window.',
+    fields: ['rideDate', 'meetTime', 'meetLocation'],
   },
   {
     id: 'dynamics',
     title: 'Ride dynamics',
-    subtitle: 'Dial the pace, terrain, distance, and experience to fit the crew.',
-    fields: ['pace', 'terrain', 'distance', 'experience'],
+    subtitle: 'Dial the pace and distance to fit the crew.',
+    fields: ['pace', 'distance'],
   },
   {
     id: 'logistics',
     title: 'Logistics & safety',
     subtitle: 'Cap slots, call out gear, keep comms tight, and lock the safety checklist.',
-    fields: ['maxRiders', 'gearCallout', 'crewContribution', 'commSignals', 'safetySelections'],
+    fields: ['maxRiders', 'gearCallout', 'commSignals', 'safetySelections'],
   },
 ];
 
@@ -175,42 +139,34 @@ const formatRideDate = (date: Date) => {
   return `${weekday} • ${monthDay}`;
 };
 
-const formatTimeWindow = (date: Date) => {
-  const localeTime = date.toLocaleTimeString('en-US', {
+const formatMeetTime = (date: Date) =>
+  date.toLocaleTimeString('en-US', {
     hour: 'numeric',
     minute: '2-digit',
   });
-  return `Roll out ${localeTime}`;
-};
 
 const CreateTripScreen: React.FC = () => {
   const theme = useTheme();
   const { colors, isDark } = theme;
   const styles = useMemo(() => createStyles({ colors, isDark }), [colors, isDark]);
-  const host = useAppStore((state) => state.user);
-
   const nextSaturday = useMemo(() => getNextWeekday(6), []);
 
   const [rideName, setRideName] = useState('Sunrise Sprint Loop');
   const [rideTagline, setRideTagline] = useState('Golden-hour Hudson escape with espresso cooldown.');
-  const [rideDate, setRideDate] = useState(formatRideDate(nextSaturday));
-  const [timeWindow, setTimeWindow] = useState(formatTimeWindow(nextSaturday));
+  const [rideDate, setRideDate] = useState(nextSaturday);
+  const [meetTime, setMeetTime] = useState(nextSaturday);
   const [meetLocation, setMeetLocation] = useState('Pier 57 Plaza · Hudson River Greenway, NYC');
-  const [routeNotes, setRouteNotes] = useState(
-    'Outbound via Henry Hudson Pkwy → Bear Mountain overlook → Palisades return. Espresso stop at Moto Coffee.'
-  );
   const [maxRiders, setMaxRiders] = useState('10');
   const [gearCallout, setGearCallout] = useState(
     'Full-face, armored layers, bright visor or clear shield for pre-dawn. Rain layer in tail bag.'
   );
-  const [crewContribution, setCrewContribution] = useState('Fuel + espresso split · ~$15 rider');
   const [pace, setPace] = useState<Option['value']>('group');
-  const [terrain, setTerrain] = useState<Option['value']>('canyon');
   const [distance, setDistance] = useState<Option['value']>('medium');
-  const [experience, setExperience] = useState<Option['value']>('intermediate');
   const [commSignals, setCommSignals] = useState<string[]>(['crew-chat', 'gpx-drop', 'photo-roll']);
   const [safetySelections, setSafetySelections] = useState<string[]>(['brief', 'tracking', 'weather']);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showTimePicker, setShowTimePicker] = useState(false);
 
   const communicationChips = useMemo(
     () => [
@@ -220,21 +176,6 @@ const CreateTripScreen: React.FC = () => {
       { label: 'Fuel + coffee RSVPs', value: 'fuel-coffee' },
     ],
     []
-  );
-
-  const activePace = useMemo(
-    () => paceOptions.find((option) => option.value === pace) ?? paceOptions[0],
-    [pace]
-  );
-
-  const activeDistance = useMemo(
-    () => distanceOptions.find((option) => option.value === distance) ?? distanceOptions[0],
-    [distance]
-  );
-
-  const activeTerrain = useMemo(
-    () => terrainOptions.find((option) => option.value === terrain) ?? terrainOptions[0],
-    [terrain]
   );
 
   const uniqueFieldKeys = useMemo(() => {
@@ -249,17 +190,13 @@ const CreateTripScreen: React.FC = () => {
     () => ({
       rideName: rideName.trim().length > 0,
       rideTagline: rideTagline.trim().length > 0,
-      rideDate: rideDate.trim().length > 0,
-      timeWindow: timeWindow.trim().length > 0,
+      rideDate: Boolean(rideDate),
+      meetTime: Boolean(meetTime),
       meetLocation: meetLocation.trim().length > 0,
-      routeNotes: routeNotes.trim().length > 0,
       pace: Boolean(pace),
-      terrain: Boolean(terrain),
       distance: Boolean(distance),
-      experience: Boolean(experience),
       maxRiders: maxRiders.trim().length > 0,
       gearCallout: gearCallout.trim().length > 0,
-      crewContribution: crewContribution.trim().length > 0,
       commSignals: commSignals.length > 0,
       safetySelections: safetySelections.length > 0,
     }),
@@ -267,16 +204,12 @@ const CreateTripScreen: React.FC = () => {
       rideName,
       rideTagline,
       rideDate,
-      timeWindow,
+      meetTime,
       meetLocation,
-      routeNotes,
       pace,
-      terrain,
       distance,
-      experience,
       maxRiders,
       gearCallout,
-      crewContribution,
       commSignals,
       safetySelections,
     ]
@@ -295,11 +228,14 @@ const CreateTripScreen: React.FC = () => {
   const currentStepCompletedFields = currentStep.fields.filter((field) => fieldCompletion[field]).length;
   const currentStepPending = currentStep.fields.length - currentStepCompletedFields;
   const isCurrentStepComplete = currentStepPending === 0;
+  const currentProgress = currentStep.fields.length
+    ? Math.round((currentStepCompletedFields / currentStep.fields.length) * 100)
+    : 100;
   const isLastStep = activeStepIndex === steps.length - 1;
 
   const placeholderColor = colors.textSecondary;
-  const hostName = host.name?.trim().length ? host.name : 'Your crew';
-  const hostContact = host.phone?.trim().length ? host.phone : 'Share contact once published';
+  const formattedRideDate = useMemo(() => formatRideDate(rideDate), [rideDate]);
+  const formattedMeetTime = useMemo(() => formatMeetTime(meetTime), [meetTime]);
 
   const handleToggleChip = useCallback((value: string) => {
     setCommSignals((prev) =>
@@ -330,360 +266,268 @@ const CreateTripScreen: React.FC = () => {
     setActiveStepIndex((prev) => Math.max(prev - 1, 0));
   }, []);
 
+  const handleOpenDatePicker = useCallback(() => {
+    if (Platform.OS === 'android') {
+      DateTimePickerAndroid.open({
+        value: rideDate,
+        mode: 'date',
+        minimumDate: new Date(),
+        onChange: (_event, selectedDate) => {
+          if (selectedDate) {
+            setRideDate(selectedDate);
+          }
+        },
+      });
+      return;
+    }
+
+    if (Platform.OS === 'ios') {
+      setShowDatePicker(true);
+    }
+  }, [rideDate]);
+
+  const handleCloseDatePicker = useCallback(() => {
+    setShowDatePicker(false);
+  }, []);
+
+  const handleDateChange = useCallback(
+    (_event: DateTimePickerEvent, selectedDate?: Date) => {
+      if (selectedDate) {
+        setRideDate(selectedDate);
+      }
+    },
+    []
+  );
+
+  const handleOpenTimePicker = useCallback(() => {
+    if (Platform.OS === 'android') {
+      DateTimePickerAndroid.open({
+        value: meetTime,
+        mode: 'time',
+        is24Hour: false,
+        onChange: (_event, selectedDate) => {
+          if (selectedDate) {
+            setMeetTime(selectedDate);
+          }
+        },
+      });
+      return;
+    }
+
+    if (Platform.OS === 'ios') {
+      setShowTimePicker(true);
+    }
+  }, [meetTime]);
+
+  const handleCloseTimePicker = useCallback(() => {
+    setShowTimePicker(false);
+  }, []);
+
+  const handleTimeChange = useCallback(
+    (_event: DateTimePickerEvent, selectedDate?: Date) => {
+      if (selectedDate) {
+        setMeetTime(selectedDate);
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (currentStep.id !== 'schedule') {
+      setShowDatePicker(false);
+      setShowTimePicker(false);
+    }
+  }, [currentStep.id]);
+
   const renderStepContent = () => {
     switch (currentStep.id) {
       case 'basics':
         return (
-          <View style={styles.section}>
-            <View style={styles.card}>
-              <View style={styles.fieldGroup}>
-                <View style={styles.fieldHeader}>
-                  <Text style={styles.fieldLabel}>Ride name</Text>
-                  <View style={styles.prefillTag}>
-                    <Text style={styles.prefillTagLabel}>Prefilled</Text>
-                  </View>
-                </View>
-                <TextInput
-                  style={styles.input}
-                  value={rideName}
-                  onChangeText={setRideName}
-                  placeholder="Name this ride"
-                  placeholderTextColor={placeholderColor}
-                  accessibilityLabel="Ride name"
-                  autoCapitalize="words"
-                  returnKeyType="next"
-                />
-                <Text style={styles.helperText}>Keep it snappy—think Sunrise Sprint, Midnight Apex.</Text>
-              </View>
+          <View style={styles.formSurface}>
+            <View style={styles.fieldSet}>
+              <Text style={styles.fieldTitle}>Ride name</Text>
+              <Text style={styles.fieldHint}>Keep it clear and memorable.</Text>
+              <TextInput
+                style={styles.inputControl}
+                value={rideName}
+                onChangeText={setRideName}
+                placeholder="Name this ride"
+                placeholderTextColor={placeholderColor}
+                accessibilityLabel="Ride name"
+                autoCapitalize="words"
+                returnKeyType="next"
+              />
+            </View>
 
-              <View style={styles.fieldGroup}>
-                <View style={styles.fieldHeader}>
-                  <Text style={styles.fieldLabel}>Vibe line</Text>
-                  <View style={styles.prefillTag}>
-                    <Text style={styles.prefillTagLabel}>Prefilled</Text>
-                  </View>
-                </View>
-                <TextInput
-                  style={[styles.input, styles.inputMultiline]}
-                  value={rideTagline}
-                  onChangeText={setRideTagline}
-                  placeholder="Describe the energy in a sentence"
-                  placeholderTextColor={placeholderColor}
-                  accessibilityLabel="Ride vibe"
-                  multiline
-                  numberOfLines={3}
-                />
-                <Text style={styles.helperText}>Sets tone in the feed before riders tap deeper.</Text>
-              </View>
+            <View style={styles.fieldSet}>
+              <Text style={styles.fieldTitle}>Vibe line</Text>
+              <Text style={styles.fieldHint}>One line that captures the feel.</Text>
+              <TextInput
+                style={[styles.inputControl, styles.inputMultiline]}
+                value={rideTagline}
+                onChangeText={setRideTagline}
+                placeholder="Describe the energy in a sentence"
+                placeholderTextColor={placeholderColor}
+                accessibilityLabel="Ride vibe"
+                multiline
+                numberOfLines={3}
+              />
             </View>
           </View>
         );
       case 'schedule':
         return (
-          <View style={styles.section}>
-            <View style={styles.card}>
-              <View style={styles.fieldGroup}>
-                <View style={styles.fieldHeader}>
-                  <Text style={styles.fieldLabel}>Ride date</Text>
-                  <View style={styles.prefillTag}>
-                    <Text style={styles.prefillTagLabel}>Smart default</Text>
-                  </View>
-                </View>
-                <TextInput
-                  style={styles.input}
-                  value={rideDate}
-                  onChangeText={setRideDate}
-                  placeholder="Sat • Jun 29"
-                  placeholderTextColor={placeholderColor}
-                  accessibilityLabel="Ride date"
-                />
-                <Text style={styles.helperText}>Adjust once weather + crew availability are dialed.</Text>
+          <View style={styles.formSurface}>
+            <View style={styles.inlineGroup}>
+              <View style={[styles.fieldSet, styles.fieldSetCompact]}>
+                <Text style={styles.fieldTitle}>Ride date</Text>
+                <Text style={styles.fieldHint}>What day will you roll?</Text>
+                {Platform.OS === 'web' ? (
+                  <TextInput
+                    style={styles.inputControl}
+                    value={formattedRideDate}
+                    editable={false}
+                    accessibilityLabel="Ride date"
+                  />
+                ) : (
+                  <>
+                    <TouchableOpacity
+                      style={styles.pickerTrigger}
+                      onPress={handleOpenDatePicker}
+                      accessibilityRole="button"
+                      accessibilityLabel="Choose ride date"
+                      activeOpacity={0.85}
+                    >
+                      <Text style={styles.pickerValue}>{formattedRideDate}</Text>
+                    </TouchableOpacity>
+                    {Platform.OS === 'ios' && showDatePicker && (
+                      <View style={styles.datePickerContainer}>
+                        <DateTimePicker
+                          value={rideDate}
+                          mode="date"
+                          display="inline"
+                          onChange={handleDateChange}
+                          minimumDate={new Date()}
+                        />
+                        <TouchableOpacity
+                          style={styles.datePickerDismiss}
+                          onPress={handleCloseDatePicker}
+                          accessibilityRole="button"
+                          accessibilityLabel="Close date selector"
+                        >
+                          <Text style={styles.datePickerDismissLabel}>Done</Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
+                  </>
+                )}
               </View>
-
-              <View style={styles.fieldGroup}>
-                <View style={styles.fieldHeader}>
-                  <Text style={styles.fieldLabel}>Meet + rollout</Text>
-                  <View style={styles.prefillTag}>
-                    <Text style={styles.prefillTagLabel}>Prefilled</Text>
-                  </View>
-                </View>
-                <TextInput
-                  style={styles.input}
-                  value={timeWindow}
-                  onChangeText={setTimeWindow}
-                  placeholder="Rollout time"
-                  placeholderTextColor={placeholderColor}
-                  accessibilityLabel="Meet and rollout time"
-                />
-                <Text style={styles.helperText}>Include meetup buffer + departure so everyone syncs.</Text>
+              <View style={[styles.fieldSet, styles.fieldSetCompact]}>
+                <Text style={styles.fieldTitle}>Meetup time</Text>
+                <Text style={styles.fieldHint}>Pick the meetup time.</Text>
+                {Platform.OS === 'web' ? (
+                  <TextInput
+                    style={styles.inputControl}
+                    value={formattedMeetTime}
+                    editable={false}
+                    accessibilityLabel="Meetup time"
+                  />
+                ) : (
+                  <>
+                    <TouchableOpacity
+                      style={styles.pickerTrigger}
+                      onPress={handleOpenTimePicker}
+                      accessibilityRole="button"
+                      accessibilityLabel="Choose meetup time"
+                      activeOpacity={0.85}
+                    >
+                      <Text style={styles.pickerValue}>{formattedMeetTime}</Text>
+                    </TouchableOpacity>
+                    {Platform.OS === 'ios' && showTimePicker && (
+                      <View style={styles.datePickerContainer}>
+                        <DateTimePicker
+                          value={meetTime}
+                          mode="time"
+                          display="spinner"
+                          onChange={handleTimeChange}
+                        />
+                        <TouchableOpacity
+                          style={styles.datePickerDismiss}
+                          onPress={handleCloseTimePicker}
+                          accessibilityRole="button"
+                          accessibilityLabel="Close time selector"
+                        >
+                          <Text style={styles.datePickerDismissLabel}>Done</Text>
+                        </TouchableOpacity>
+                      </View>
+                    )}
+                  </>
+                )}
               </View>
             </View>
 
-            <View style={styles.card}>
-              <View style={styles.fieldGroup}>
-                <View style={styles.fieldHeader}>
-                  <Text style={styles.fieldLabel}>Meetup location</Text>
-                  <View style={styles.prefillTag}>
-                    <Text style={styles.prefillTagLabel}>Prefilled</Text>
-                  </View>
-                </View>
-                <TextInput
-                  style={styles.input}
-                  value={meetLocation}
-                  onChangeText={setMeetLocation}
-                  placeholder="Where are we meeting?"
-                  placeholderTextColor={placeholderColor}
-                  accessibilityLabel="Meetup location"
-                  autoCapitalize="words"
-                />
-                <Text style={styles.helperText}>Drop the exact pin so riders can plug it into nav.</Text>
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <View style={styles.fieldHeader}>
-                  <Text style={styles.fieldLabel}>Route notes</Text>
-                </View>
-                <TextInput
-                  style={[styles.input, styles.inputMultiline]}
-                  value={routeNotes}
-                  onChangeText={setRouteNotes}
-                  placeholder="Route snapshot, key stops, refuel points"
-                  placeholderTextColor={placeholderColor}
-                  accessibilityLabel="Route notes"
-                  multiline
-                />
-                <Text style={styles.helperText}>Call out tolls, tricky turns, and the mid-ride reset spot.</Text>
-              </View>
+            <View style={styles.fieldSet}>
+              <Text style={styles.fieldTitle}>Meetup location</Text>
+              <Text style={styles.fieldHint}>Drop the pin or landmark.</Text>
+              <TextInput
+                style={styles.inputControl}
+                value={meetLocation}
+                onChangeText={setMeetLocation}
+                placeholder="Where are we meeting?"
+                placeholderTextColor={placeholderColor}
+                accessibilityLabel="Meetup location"
+                autoCapitalize="words"
+              />
             </View>
           </View>
         );
       case 'dynamics':
         return (
-          <View style={styles.section}>
-            <View style={styles.card}>
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Pace</Text>
-                <View style={styles.optionGrid}>
-                  {paceOptions.map((option) => {
-                    const isActive = option.value === pace;
-                    return (
-                      <TouchableOpacity
-                        key={option.value}
-                        style={[styles.optionPill, isActive && styles.optionPillActive]}
-                        onPress={() => setPace(option.value)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Select ${option.label} pace`}
-                        activeOpacity={0.85}
-                      >
-                        <Text
-                          style={[styles.optionLabel, isActive && styles.optionLabelActive]}
-                        >
-                          {option.label}
-                        </Text>
-                        <Text style={styles.optionDescription}>{option.description}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Terrain</Text>
-                <View style={styles.optionGrid}>
-                  {terrainOptions.map((option) => {
-                    const isActive = option.value === terrain;
-                    return (
-                      <TouchableOpacity
-                        key={option.value}
-                        style={[styles.optionPill, isActive && styles.optionPillActive]}
-                        onPress={() => setTerrain(option.value)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Select ${option.label} terrain`}
-                        activeOpacity={0.85}
-                      >
-                        <Text
-                          style={[styles.optionLabel, isActive && styles.optionLabelActive]}
-                        >
-                          {option.label}
-                        </Text>
-                        <Text style={styles.optionDescription}>{option.description}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Distance</Text>
-                <View style={styles.optionGrid}>
-                  {distanceOptions.map((option) => {
-                    const isActive = option.value === distance;
-                    return (
-                      <TouchableOpacity
-                        key={option.value}
-                        style={[styles.optionPill, isActive && styles.optionPillActive]}
-                        onPress={() => setDistance(option.value)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Select ${option.label} distance`}
-                        activeOpacity={0.85}
-                      >
-                        <Text
-                          style={[styles.optionLabel, isActive && styles.optionLabelActive]}
-                        >
-                          {option.label}
-                        </Text>
-                        <Text style={styles.optionDescription}>{option.description}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Experience level</Text>
-                <View style={styles.optionGrid}>
-                  {experienceOptions.map((option) => {
-                    const isActive = option.value === experience;
-                    return (
-                      <TouchableOpacity
-                        key={option.value}
-                        style={[styles.optionPill, isActive && styles.optionPillActive]}
-                        onPress={() => setExperience(option.value)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Select ${option.label} experience level`}
-                        activeOpacity={0.85}
-                      >
-                        <Text
-                          style={[styles.optionLabel, isActive && styles.optionLabelActive]}
-                        >
-                          {option.label}
-                        </Text>
-                        <Text style={styles.optionDescription}>{option.description}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </View>
-            </View>
-          </View>
-        );
-      case 'logistics':
-      default:
-        return (
-          <View style={styles.section}>
-            <View style={styles.card}>
-              <View style={styles.fieldGroup}>
-                <View style={styles.fieldHeader}>
-                  <Text style={styles.fieldLabel}>Rider spots</Text>
-                  <View style={styles.prefillTag}>
-                    <Text style={styles.prefillTagLabel}>Prefilled</Text>
-                  </View>
-                </View>
-                <TextInput
-                  style={styles.input}
-                  value={maxRiders}
-                  onChangeText={setMaxRiders}
-                  placeholder="10"
-                  placeholderTextColor={placeholderColor}
-                  keyboardType="number-pad"
-                  accessibilityLabel="Maximum riders"
-                />
-                <Text style={styles.helperText}>Keep the pack tight—8 to 12 riders is the sweet spot.</Text>
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Gear call-out</Text>
-                <TextInput
-                  style={[styles.input, styles.inputMultiline]}
-                  value={gearCallout}
-                  onChangeText={setGearCallout}
-                  placeholder="Protective gear expectations"
-                  placeholderTextColor={placeholderColor}
-                  accessibilityLabel="Gear requirements"
-                  multiline
-                />
-                <Text style={styles.helperText}>Remind riders about layers, visibility, and tire setup.</Text>
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Crew contribution</Text>
-                <TextInput
-                  style={styles.input}
-                  value={crewContribution}
-                  onChangeText={setCrewContribution}
-                  placeholder="Fuel, tolls, coffee, etc."
-                  placeholderTextColor={placeholderColor}
-                  accessibilityLabel="Crew contribution"
-                />
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Comms + drops</Text>
-                <View style={styles.chipRow}>
-                  {communicationChips.map((chip) => {
-                    const isActive = commSignals.includes(chip.value);
-                    return (
-                      <TouchableOpacity
-                        key={chip.value}
-                        style={[styles.chip, isActive && styles.chipActive]}
-                        onPress={() => handleToggleChip(chip.value)}
-                        accessibilityRole="button"
-                        accessibilityLabel={chip.label}
-                        activeOpacity={0.85}
-                      >
-                        <Text
-                          style={[styles.chipLabel, isActive && styles.chipLabelActive]}
-                        >
-                          {chip.label}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              </View>
-
-              <View style={styles.summaryCard}>
-                <Text style={styles.summaryTitle}>Trip snapshot</Text>
-                <View style={styles.divider} />
-                <View style={styles.summaryRow}>
-                  <Text style={styles.summaryLabel}>Host</Text>
-                  <Text style={styles.summaryValue}>{hostName}</Text>
-                </View>
-                <View style={styles.summaryRow}>
-                  <Text style={styles.summaryLabel}>Contact</Text>
-                  <Text style={styles.summaryValue}>{hostContact}</Text>
-                </View>
-                <View style={styles.summaryRow}>
-                  <Text style={styles.summaryLabel}>Crew slots</Text>
-                  <Text style={styles.summaryValue}>{maxRiders} riders</Text>
-                </View>
-                <View style={styles.summaryRow}>
-                  <Text style={styles.summaryLabel}>Ride read</Text>
-                  <Text style={styles.summaryValue}>
-                    {activeDistance.label} · {activePace.label} · {activeTerrain.label}
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            <View style={styles.card}>
-              <View style={styles.safetyList}>
-                {safetyChecklist.map((item) => {
-                  const isOn = safetySelections.includes(item.value);
+          <View style={styles.formSurface}>
+            <View style={styles.fieldSet}>
+              <Text style={styles.fieldTitle}>Pace</Text>
+              <Text style={styles.fieldHint}>Set the overall tempo.</Text>
+              <View style={styles.optionGrid}>
+                {paceOptions.map((option) => {
+                  const isActive = option.value === pace;
                   return (
                     <TouchableOpacity
-                      key={item.value}
-                      style={styles.safetyRow}
-                      onPress={() => handleToggleSafety(item.value)}
+                      key={option.value}
+                      style={[styles.optionTile, isActive && styles.optionTileActive]}
+                      onPress={() => setPace(option.value)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Select ${option.label} pace`}
                       activeOpacity={0.85}
-                      accessibilityRole="switch"
-                      accessibilityState={{ checked: isOn }}
-                      accessibilityLabel={item.label}
                     >
-                      <Text style={styles.safetyLabel}>{item.label}</Text>
-                      <View style={[styles.safetyToggle, isOn && styles.safetyToggleActive]}>
-                        <View style={styles.safetyThumb} />
-                      </View>
+                      <Text style={[styles.optionTitle, isActive && styles.optionTitleActive]}>
+                        {option.label}
+                      </Text>
+                      <Text style={styles.optionCopy}>{option.description}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={styles.fieldSet}>
+              <Text style={styles.fieldTitle}>Distance</Text>
+              <Text style={styles.fieldHint}>Approximate how long you want to ride.</Text>
+              <View style={styles.optionGrid}>
+                {distanceOptions.map((option) => {
+                  const isActive = option.value === distance;
+                  return (
+                    <TouchableOpacity
+                      key={option.value}
+                      style={[styles.optionTile, isActive && styles.optionTileActive]}
+                      onPress={() => setDistance(option.value)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Select ${option.label} distance`}
+                      activeOpacity={0.85}
+                    >
+                      <Text style={[styles.optionTitle, isActive && styles.optionTitleActive]}>
+                        {option.label}
+                      </Text>
+                      <Text style={styles.optionCopy}>{option.description}</Text>
                     </TouchableOpacity>
                   );
                 })}
@@ -691,135 +535,170 @@ const CreateTripScreen: React.FC = () => {
             </View>
           </View>
         );
+      case 'logistics':
+        return (
+          <View style={styles.formSurface}>
+            <View style={styles.fieldSet}>
+              <Text style={styles.fieldTitle}>Max riders</Text>
+              <Text style={styles.fieldHint}>How many bikes feel right?</Text>
+              <TextInput
+                style={styles.inputControl}
+                value={maxRiders}
+                onChangeText={setMaxRiders}
+                placeholder="12"
+                placeholderTextColor={placeholderColor}
+                accessibilityLabel="Maximum riders"
+                keyboardType="number-pad"
+              />
+            </View>
+
+            <View style={styles.fieldSet}>
+              <Text style={styles.fieldTitle}>Gear callout</Text>
+              <Text style={styles.fieldHint}>List required kit or layers.</Text>
+              <TextInput
+                style={[styles.inputControl, styles.inputMultiline]}
+                value={gearCallout}
+                onChangeText={setGearCallout}
+                placeholder="Helmets, comms, weather layers..."
+                placeholderTextColor={placeholderColor}
+                accessibilityLabel="Gear callout"
+                multiline
+              />
+            </View>
+
+            <View style={styles.fieldSet}>
+              <Text style={styles.fieldTitle}>Crew comms</Text>
+              <Text style={styles.fieldHint}>Pick the channels you’ll keep live.</Text>
+              <View style={styles.chipRow}>
+                {communicationChips.map((chip) => {
+                  const isActive = commSignals.includes(chip.value);
+                  return (
+                    <TouchableOpacity
+                      key={chip.value}
+                      style={[styles.chipButton, isActive && styles.chipButtonActive]}
+                      onPress={() => handleToggleChip(chip.value)}
+                      activeOpacity={0.85}
+                      accessibilityRole="switch"
+                      accessibilityState={{ checked: isActive }}
+                      accessibilityLabel={chip.label}
+                    >
+                      <Text style={[styles.chipLabel, isActive && styles.chipLabelActive]}>
+                        {chip.label}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={styles.fieldSet}>
+              <Text style={styles.fieldTitle}>Safety checks</Text>
+              <Text style={styles.fieldHint}>Highlight the checks you’ll cover.</Text>
+              <View style={styles.safetyList}>
+                {safetyChecklist.map((item) => {
+                  const isOn = safetySelections.includes(item.value);
+                  return (
+                    <TouchableOpacity
+                      key={item.value}
+                      style={[styles.safetyItem, isOn && styles.safetyItemActive]}
+                      onPress={() => handleToggleSafety(item.value)}
+                      activeOpacity={0.85}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: isOn }}
+                      accessibilityLabel={item.label}
+                    >
+                      <Text style={[styles.safetyLabel, isOn && styles.safetyLabelActive]}>
+                        {item.label}
+                      </Text>
+                      <View style={[styles.safetyIndicator, isOn && styles.safetyIndicatorActive]} />
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
+        );
+      default:
+        return null;
     }
   };
-
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-    >
-      <View style={styles.heroCard}>
-        <View style={styles.heroTopRow}>
-          <View style={styles.heroBadge}>
-            <Text style={styles.heroBadgeLabel}>
-              Step {activeStepIndex + 1} of {steps.length}
-            </Text>
-          </View>
-          <Text style={styles.progressPercent}>{overallCompletion}% ready</Text>
-        </View>
-        <Text style={styles.heroTitle}>{currentStep.title}</Text>
-        <Text style={styles.heroSubtitle}>{currentStep.subtitle}</Text>
-        <View style={styles.heroSubMetaRow}>
-          <Text style={styles.heroSubMetaText}>
-            {currentStepCompletedFields}/{currentStep.fields.length} complete
-          </Text>
-          <Text style={styles.heroSubMetaText}>
-            {currentStepPending} pending
-          </Text>
+    <View style={styles.screen}>
+      <View style={styles.pageHeaderSticky}>
+        <Text style={styles.pageTitle}>Create Trip</Text>
+      </View>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+      <View style={styles.header}>
+        <View style={styles.stepRow}>
+          <Text style={styles.stepCount}>Step {activeStepIndex + 1} of {steps.length}</Text>
+          <Text style={styles.stepProgress}>{currentProgress}% complete</Text>
         </View>
         <View style={styles.progressTrack}>
           <View style={[styles.progressFill, { width: `${overallCompletion}%` }]} />
         </View>
-        <View style={styles.heroMetaRow}>
-          <View style={styles.heroMeta}>
-            <Text style={styles.heroMetaLabel}>{rideDate}</Text>
-          </View>
-          <View style={styles.heroMeta}>
-            <Text style={styles.heroMetaLabel}>{timeWindow}</Text>
-          </View>
-          <View style={styles.heroMeta}>
-            <Text style={styles.heroMetaLabel}>
-              {activeDistance.label} · {activePace.label}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.heroDivider} />
-        <View style={styles.stepIndicatorRow}>
-          {steps.map((step, index) => {
-            const isActive = index === activeStepIndex;
-            const isComplete = index < activeStepIndex;
-
-            return (
-              <View
-                key={step.id}
-                style={[
-                  styles.stepIndicator,
-                  isComplete && styles.stepIndicatorComplete,
-                  isActive && styles.stepIndicatorActive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.stepIndicatorLabel,
-                    (isComplete || isActive) && styles.stepIndicatorLabelActive,
-                  ]}
-                  numberOfLines={1}
-                >
-                  {index + 1}. {step.title}
-                </Text>
-              </View>
-            );
-          })}
-        </View>
+        <Text style={styles.headerTitle}>{currentStep.title}</Text>
+        <Text style={styles.headerSubtitle}>{currentStep.subtitle}</Text>
       </View>
 
       {renderStepContent()}
 
-      <View style={styles.buttonGroup}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={
-            isLastStep ? 'Publish ride details' : `Continue to ${steps[activeStepIndex + 1]?.title ?? 'next step'}`
-          }
-          activeOpacity={0.9}
-          style={[styles.primaryButton, !isCurrentStepComplete && styles.primaryButtonDisabled]}
-          onPress={handleNext}
-          disabled={!isCurrentStepComplete}
-        >
-          <LinearGradient
-            colors={[colors.accent, colors.accentDark]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.primaryButtonGradient}
-          >
-            <Text style={styles.primaryButtonLabel}>
-              {isLastStep ? 'Publish ride details' : 'Continue'}
-            </Text>
-          </LinearGradient>
-        </TouchableOpacity>
+      <View style={styles.actionGroup}>
+        <View style={styles.actionRow}>
+          {activeStepIndex > 0 && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Go back one step"
+              activeOpacity={0.85}
+              style={styles.secondaryButton}
+              onPress={handleBack}
+            >
+              <Text style={styles.secondaryButtonLabel}>Back</Text>
+            </TouchableOpacity>
+          )}
 
-        <View style={styles.secondaryRow}>
-          <View style={styles.secondarySlot}>
-            {activeStepIndex > 0 && (
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Go back one step"
-                activeOpacity={0.8}
-                style={styles.secondaryAction}
-                onPress={handleBack}
-              >
-                <Text style={[styles.secondaryLabel, styles.secondaryLabelStrong]}>Back</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-          <View style={[styles.secondarySlot, styles.secondaryAlignRight]}>
-            {isLastStep && (
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="Save ride as draft"
-                activeOpacity={0.8}
-                style={styles.secondaryAction}
-              >
-                <Text style={styles.secondaryLabel}>Save as draft & send to crew later</Text>
-              </TouchableOpacity>
-            )}
-          </View>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={
+              isLastStep
+                ? 'Publish ride details'
+                : `Continue to ${steps[activeStepIndex + 1]?.title ?? 'next step'}`
+            }
+            activeOpacity={0.9}
+            style={[styles.primaryButton, !isCurrentStepComplete && styles.primaryButtonDisabled]}
+            onPress={handleNext}
+            disabled={!isCurrentStepComplete}
+          >
+            <LinearGradient
+              colors={[colors.accent, colors.accentDark]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.primaryButtonGradient}
+            >
+              <Text style={styles.primaryButtonLabel}>
+                {isLastStep ? 'Publish ride details' : 'Continue'}
+              </Text>
+            </LinearGradient>
+          </TouchableOpacity>
         </View>
+
+        {isLastStep && (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Save ride as draft"
+            activeOpacity={0.85}
+            style={styles.draftButton}
+          >
+            <Text style={styles.draftButtonLabel}>Save as draft & send to crew later</Text>
+          </TouchableOpacity>
+        )}
       </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 };
 
