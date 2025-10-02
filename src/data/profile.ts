@@ -97,7 +97,6 @@ export type UserProfile = {
   homeBase: string;
   bio: string;
   badges: string[];
-  focusTags: string[];
   stats: UserProfileStats;
   emergencyContact: EmergencyContact;
   membership: MembershipDetails;
@@ -116,7 +115,6 @@ export const userProfile: UserProfile = {
   homeBase: 'Chelsea • New York City',
   bio: 'Lead scout for the Broad NYC crew. Sunrise routes, espresso stops, and keeping the pack dialed.',
   badges: ['Sunrise Scout', 'Crew Lead', 'Night Shift Navigator'],
-  focusTags: ['Sunrise rollouts', 'Hudson climbs', 'Urban switchbacks'],
   stats: {
     completedRides: 48,
     upcomingRides: 3,

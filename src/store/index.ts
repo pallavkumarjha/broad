@@ -2,8 +2,10 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { userProfile } from '../data/profile';
 import { rideCollections } from '../data/rides';
+import { garageDashboardData } from '../data/garage';
 import type { UserProfile } from '../data/profile';
 import type { RideDetails } from '../components/rides/types';
+import type { GarageDashboardData } from '../data/garage';
 
 // Define the app state interface
 interface AppState {
@@ -23,6 +25,7 @@ interface AppState {
     created: RideDetails[];
     featuredUpcoming: RideDetails;
   };
+  garageDashboard: GarageDashboardData;
   
   // UI state
   ui: {
@@ -36,6 +39,10 @@ interface AppState {
   clearUser: () => void;
   setProfile: (profile: UserProfile) => void;
   setRideCollections: (rides: AppState['rides']) => void;
+  setGarageDashboard: (dashboard: GarageDashboardData) => void;
+  updateGarageDashboard: (
+    updater: (current: GarageDashboardData) => GarageDashboardData
+  ) => void;
   setLoading: (loading: boolean) => void;
   setTheme: (theme: 'light' | 'dark') => void;
   setActiveScreen: (screen: string) => void;
@@ -56,6 +63,7 @@ export const useAppStore = create<AppState>()(
       },
       profile: userProfile,
       rides: rideCollections,
+      garageDashboard: garageDashboardData,
       ui: {
         isLoading: false,
         theme: 'light',
@@ -85,6 +93,7 @@ export const useAppStore = create<AppState>()(
             },
             profile: userProfile,
             rides: rideCollections,
+            garageDashboard: garageDashboardData,
           },
           false,
           'clearUser'
@@ -104,6 +113,22 @@ export const useAppStore = create<AppState>()(
           },
           false,
           'setRideCollections'
+        ),
+      setGarageDashboard: (dashboardData) =>
+        set(
+          {
+            garageDashboard: dashboardData,
+          },
+          false,
+          'setGarageDashboard'
+        ),
+      updateGarageDashboard: (updater) =>
+        set(
+          (state) => ({
+            garageDashboard: updater(state.garageDashboard),
+          }),
+          false,
+          'updateGarageDashboard'
         ),
       
       setLoading: (loading) =>
@@ -146,3 +171,5 @@ export const useIsLoading = () => useAppStore((state) => state.ui.isLoading);
 export const useTheme = () => useAppStore((state) => state.ui.theme);
 export const useProfile = () => useAppStore((state) => state.profile);
 export const useRideCollections = () => useAppStore((state) => state.rides);
+export const useGarageDashboard = () =>
+  useAppStore((state) => state.garageDashboard);

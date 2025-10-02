@@ -12,11 +12,8 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../../hooks/useTheme';
-import { useProfile } from '../../store';
+import { useAppStore, useGarageDashboard, useProfile } from '../../store';
 import { createStyles } from './GarageScreen.styles';
-import {
-  garageDashboardData,
-} from '../../data/garage';
 import type {
   GarageDocument,
   GarageServiceEntry,
@@ -185,6 +182,10 @@ const GarageScreen: React.FC = () => {
   const styles = useMemo(() => createStyles({ colors }), [colors]);
 
   const profile = useProfile();
+  const garageDashboard = useGarageDashboard();
+  const updateGarageDashboard = useAppStore(
+    (state) => state.updateGarageDashboard
+  );
   const { garage } = profile;
 
   const primaryBike = useMemo(
@@ -213,18 +214,40 @@ const GarageScreen: React.FC = () => {
     garage.bikes.filter((bike) => bike.id !== garage.primaryBikeId)
   );
 
-  const [serviceHistory, setServiceHistory] = useState<GarageServiceEntry[]>(
-    garageDashboardData.serviceHistory
-  );
-  const [upcomingTasks, setUpcomingTasks] = useState<GarageUpcomingTask[]>(
-    garageDashboardData.upcomingTasks
-  );
-  const [documents, setDocuments] = useState<GarageDocument[]>(
-    garageDashboardData.documents
-  );
-  const [workspaceNotes, setWorkspaceNotes] = useState<string>(
-    garageDashboardData.workspaceNotes
-  );
+  const serviceHistory = garageDashboard.serviceHistory;
+  const upcomingTasks = garageDashboard.upcomingTasks;
+  const documents = garageDashboard.documents;
+  const workspaceNotes = garageDashboard.workspaceNotes;
+
+  const updateServiceHistory = (
+    updater: (entries: GarageServiceEntry[]) => GarageServiceEntry[]
+  ) =>
+    updateGarageDashboard((current) => ({
+      ...current,
+      serviceHistory: updater(current.serviceHistory),
+    }));
+
+  const updateUpcomingTasks = (
+    updater: (tasks: GarageUpcomingTask[]) => GarageUpcomingTask[]
+  ) =>
+    updateGarageDashboard((current) => ({
+      ...current,
+      upcomingTasks: updater(current.upcomingTasks),
+    }));
+
+  const updateDocuments = (
+    updater: (docs: GarageDocument[]) => GarageDocument[]
+  ) =>
+    updateGarageDashboard((current) => ({
+      ...current,
+      documents: updater(current.documents),
+    }));
+
+  const updateWorkspaceNotes = (notes: string) =>
+    updateGarageDashboard((current) => ({
+      ...current,
+      workspaceNotes: notes,
+    }));
 
   const [activeModal, setActiveModal] = useState<ModalState | null>(null);
   const [formState, setFormState] = useState<Record<string, string>>({});
@@ -371,10 +394,10 @@ const GarageScreen: React.FC = () => {
     );
 
   const deleteTask = (id: string) =>
-    setUpcomingTasks((prev) => prev.filter((task) => task.id !== id));
+    updateUpcomingTasks((prev) => prev.filter((task) => task.id !== id));
 
   const deleteDocument = (id: string) =>
-    setDocuments((prev) => prev.filter((doc) => doc.id !== id));
+    updateDocuments((prev) => prev.filter((doc) => doc.id !== id));
 
   const handleSubmit = () => {
     if (!activeModal) {
@@ -469,12 +492,12 @@ const GarageScreen: React.FC = () => {
             formState.dateISO || new Date().toISOString().slice(0, 10),
           summary: formState.summary || 'Details recorded.',
         };
-        setServiceHistory((prev) => sortServiceHistory([newEntry, ...prev]));
+        updateServiceHistory((prev) => sortServiceHistory([newEntry, ...prev]));
         break;
       }
       case 'editService': {
         const entry = payload as GarageServiceEntry;
-        setServiceHistory((prev) =>
+        updateServiceHistory((prev) =>
           sortServiceHistory(
             prev.map((item) =>
               item.id === entry.id
@@ -497,7 +520,7 @@ const GarageScreen: React.FC = () => {
       case 'addTask': {
         const label = formState.label?.trim();
         if (label) {
-          setUpcomingTasks((prev) => [
+          updateUpcomingTasks((prev) => [
             ...prev,
             { id: `task-${Date.now()}`, label },
           ]);
@@ -506,7 +529,7 @@ const GarageScreen: React.FC = () => {
       }
       case 'editTask': {
         const task = payload as GarageUpcomingTask;
-        setUpcomingTasks((prev) =>
+        updateUpcomingTasks((prev) =>
           prev.map((item) =>
             item.id === task.id
               ? { ...item, label: formState.label?.trim() || item.label }
@@ -535,7 +558,7 @@ const GarageScreen: React.FC = () => {
               : undefined,
           storage: formState.storage || 'Storage not noted',
         };
-        setDocuments((prev) => [...prev, newDoc]);
+        updateDocuments((prev) => [...prev, newDoc]);
         break;
       }
       case 'editDocument': {
@@ -547,7 +570,7 @@ const GarageScreen: React.FC = () => {
             : rawStatus === 'expired'
             ? 'expired'
             : 'valid';
-        setDocuments((prev) =>
+        updateDocuments((prev) =>
           prev.map((item) =>
             item.id === doc.id
               ? {
@@ -582,7 +605,7 @@ const GarageScreen: React.FC = () => {
         break;
       }
       case 'editNotes': {
-        setWorkspaceNotes(formState.workspaceNotes ?? workspaceNotes);
+        updateWorkspaceNotes(formState.workspaceNotes ?? workspaceNotes);
         break;
       }
       default:

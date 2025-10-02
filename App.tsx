@@ -6,12 +6,11 @@ import WelcomeScreen from './src/components/auth/WelcomeScreen';
 import OtpScreen from './src/components/auth/OtpScreen';
 import HomeScreen from './src/components/home/HomeScreen';
 import { useTheme } from './src/hooks/useTheme';
-import { useAppStore } from './src/store';
+import { useAppStore, useProfile } from './src/store';
 import {
   DEFAULT_COUNTRY,
   type CountryOption,
 } from './src/constants/countryCodes';
-import { userProfile } from './src/data/profile';
 
 type AuthStep = 'welcome' | 'login' | 'otp';
 
@@ -25,6 +24,7 @@ type PhoneState = {
 export default function App() {
   const theme = useTheme();
   const { user, setUser, setLoading, clearUser } = useAppStore();
+  const profile = useProfile();
   const [authStep, setAuthStep] = useState<AuthStep>('welcome');
   const [phoneState, setPhoneState] = useState<PhoneState>({
     country: DEFAULT_COUNTRY,
@@ -99,11 +99,11 @@ export default function App() {
     await new Promise((resolve) => setTimeout(resolve, 1200));
 
     setUser({
-      id: userProfile.id,
-      name: userProfile.fullName,
-      phone: userProfile.phone,
-      email: userProfile.email,
-      avatar: userProfile.avatarUrl ?? null,
+      id: profile.id,
+      name: profile.fullName,
+      phone: profile.phone,
+      email: profile.email,
+      avatar: profile.avatarUrl ?? null,
     });
 
     setLoading(false);
