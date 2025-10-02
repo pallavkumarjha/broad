@@ -696,7 +696,7 @@ const GarageScreen: React.FC = () => {
       >
         {heroData ? (
           <LinearGradient
-            colors={[colors.accentDark, colors.accent]}
+            colors={[colors.primaryDark, colors.primary]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.heroGradient}

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Image,
   SafeAreaView,
   ScrollView,
   Text,
@@ -112,6 +113,15 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
     [profile.stats]
   );
 
+  const profileInitials = useMemo(() => {
+    if (!profile.fullName) {
+      return 'BC';
+    }
+    const parts = profile.fullName.split(' ').filter(Boolean);
+    const letters = parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '');
+    return letters.join('') || 'BC';
+  }, [profile.fullName]);
+
   const membershipMeta = useMemo(
     () => [
       { label: 'Joined', value: new Date(profile.membership.joinedISO).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) },
@@ -198,126 +208,147 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
       break;
     case 'profile':
       content = (
-        <ScrollView
-          style={styles.fill}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.profileHeroCard}>
-            <Text style={styles.profileBadge}>PROFILE</Text>
-            <Text style={styles.profileName}>{displayName}</Text>
-            <Text style={styles.profileHandle}>{profile.handle}</Text>
-            <Text style={styles.profileLocation}>{profile.homeBase}</Text>
-
-            <Text style={styles.profileBio}>{profile.bio}</Text>
-
-            <View style={styles.profileStatsRow}>
-              {profileStats.map((stat) => (
-                <View key={stat.label} style={styles.profileStat}>
-                  <Text style={styles.profileStatValue}>{stat.value}</Text>
-                  <Text style={styles.profileStatLabel}>{stat.label}</Text>
-                </View>
-              ))}
-            </View>
-
-            <View style={styles.profileTags}>
-              {profile.focusTags.map((tag) => (
-                <View key={tag} style={styles.profileTagChip}>
-                  <Text style={styles.profileTagText}>{tag}</Text>
-                </View>
-              ))}
-            </View>
+        <View style={styles.profileScreen}>
+          <View style={styles.profileHeaderSticky}>
+            <Text style={styles.profileHeaderTitle}>Profile</Text>
           </View>
-
-          <View style={styles.profileSectionCard}>
-            <Text style={styles.profileSectionTitle}>Membership</Text>
-            <View style={styles.profileSectionBody}>
-              {membershipMeta.map((item) => (
-                <View key={item.label} style={styles.profileSectionRow}>
-                  <Text style={styles.profileSectionLabel}>{item.label}</Text>
-                  <Text style={styles.profileSectionValue}>{item.value}</Text>
+          <ScrollView
+            style={styles.fill}
+            contentContainerStyle={styles.profileScrollContent}
+            showsVerticalScrollIndicator={false}
+          >
+            <LinearGradient
+              colors={[colors.primaryDark, colors.primary]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.profileHero}
+            >
+              <View style={styles.profileHeroRow}>
+                <View style={styles.profileAvatarShell}>
+                  {profile.avatarUrl ? (
+                    <Image
+                      source={{ uri: profile.avatarUrl }}
+                      style={styles.profileAvatarImage}
+                    />
+                  ) : (
+                    <View style={styles.profileAvatarFallback}>
+                      <Text style={styles.profileAvatarInitials}>{profileInitials}</Text>
+                    </View>
+                  )}
                 </View>
-              ))}
-            </View>
-          </View>
+                <View style={styles.profileHeroText}>
+                  <Text style={styles.profileHeroBadge}>Crew Lead</Text>
+                  <Text style={styles.profileHeroName}>{displayName}</Text>
+                  <Text style={styles.profileHeroHandle}>{profile.handle}</Text>
+                  <View style={styles.profileLocationPill}>
+                    <Text style={styles.profileLocationText}>{profile.homeBase}</Text>
+                  </View>
+                </View>
+              </View>
 
-          <View style={styles.profileSectionCard}>
-            <Text style={styles.profileSectionTitle}>Crew contact</Text>
-            <View style={styles.profileSectionBody}>
-              <View style={styles.profileSectionRow}>
-                <Text style={styles.profileSectionLabel}>Phone</Text>
-                <Text style={styles.profileSectionValue}>{profile.phone}</Text>
+              <Text style={styles.profileHeroBio}>{profile.bio}</Text>
+
+              <View style={styles.profileHeroStatsRow}>
+                {profileStats.map((stat) => (
+                  <View key={stat.label} style={styles.profileHeroStat}>
+                    <Text style={styles.profileHeroStatValue}>{stat.value}</Text>
+                    <Text style={styles.profileHeroStatLabel}>{stat.label}</Text>
+                  </View>
+                ))}
               </View>
-              <View style={styles.profileSectionRow}>
-                <Text style={styles.profileSectionLabel}>Email</Text>
-                <Text style={styles.profileSectionValue}>{profile.email}</Text>
+
+              <View style={styles.profileHeroActions}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  activeOpacity={0.85}
+                  style={styles.profilePrimaryAction}
+                >
+                  <Text style={styles.profilePrimaryActionText}>Message</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  activeOpacity={0.85}
+                  style={styles.profileSecondaryAction}
+                >
+                  <Text style={styles.profileSecondaryActionText}>Edit profile</Text>
+                </TouchableOpacity>
               </View>
-              <View style={styles.profileSectionRow}>
-                <Text style={styles.profileSectionLabel}>Emergency</Text>
-                <Text style={styles.profileSectionValue}>
-                  {profile.emergencyContact.name} • {profile.emergencyContact.phone}
-                </Text>
+            </LinearGradient>
+
+            <View style={styles.profileSectionCard}>
+              <Text style={styles.profileSectionTitle}>Membership</Text>
+              <View style={styles.profileInfoGrid}>
+                {membershipMeta.map((item) => (
+                  <View key={item.label} style={styles.profileInfoItem}>
+                    <Text style={styles.profileInfoLabel}>{item.label}</Text>
+                    <Text style={styles.profileInfoValue}>{item.value}</Text>
+                  </View>
+                ))}
               </View>
             </View>
-          </View>
 
-          <View style={styles.profileSectionCard}>
-            <Text style={styles.profileSectionTitle}>Preferences</Text>
-            <View style={styles.profileSectionBody}>
-              <View style={styles.profileChipRow}>
+            <View style={styles.profileSectionCard}>
+              <Text style={styles.profileSectionTitle}>Preferences</Text>
+              <View style={styles.profilePillRow}>
                 {preferenceChips.map((chip) => (
-                  <View key={chip} style={styles.profileChip}>
-                    <Text style={styles.profileChipText}>{chip}</Text>
+                  <View key={chip} style={styles.profilePreferencePill}>
+                    <Text style={styles.profilePreferenceText}>{chip}</Text>
                   </View>
                 ))}
               </View>
               <Text style={styles.profileSectionHint}>Preferred comms</Text>
-              <View style={styles.profileChipRow}>
+              <View style={styles.profilePillRow}>
                 {communicationChips.map((channel) => (
-                  <View key={channel} style={styles.profileChipSecondary}>
-                    <Text style={styles.profileChipSecondaryText}>{channel}</Text>
+                  <View key={channel} style={styles.profileCommPill}>
+                    <Text style={styles.profileCommText}>{channel}</Text>
                   </View>
                 ))}
               </View>
             </View>
-          </View>
 
-          <View style={styles.profileSectionCard}>
-            <Text style={styles.profileSectionTitle}>Garage lineup</Text>
-            <View style={styles.profileSectionBody}>
-              <View style={styles.profileSectionRow}>
-                <Text style={styles.profileSectionLabel}>Primary</Text>
-                <Text style={styles.profileSectionValue}>{primaryBikeLabel}</Text>
-              </View>
-              <View style={styles.profileSectionRow}>
-                <Text style={styles.profileSectionLabel}>Backup</Text>
-                <Text style={styles.profileSectionValue}>{backupBikeLabel}</Text>
-              </View>
-              {additionalGarageBikes.length ? (
-                <>
-                  <Text style={styles.profileSectionHint}>Other builds</Text>
-                  <View style={styles.profileChipRow}>
-                    {additionalGarageBikes.map((bike) => (
-                      <View key={bike.id} style={styles.profileChipSecondary}>
-                        <Text style={styles.profileChipSecondaryText}>
-                          {bike.nickname ?? bike.model}
-                        </Text>
-                      </View>
-                    ))}
+            <View style={styles.profileSectionCard}>
+              <Text style={styles.profileSectionTitle}>Garage lineup</Text>
+              <View style={styles.profileGarageColumn}>
+                <View style={styles.profileGarageCard}>
+                  <View style={styles.profileGarageLabelRow}>
+                    <Text style={styles.profileGarageLabel}>Primary ride</Text>
+                    <Text style={styles.profileGarageBadge}>Ready</Text>
                   </View>
-                </>
-              ) : null}
+                  <Text style={styles.profileGarageValue}>{primaryBikeLabel}</Text>
+                </View>
+                <View style={styles.profileGarageCard}>
+                  <View style={styles.profileGarageLabelRow}>
+                    <Text style={styles.profileGarageLabel}>Backup ride</Text>
+                    <Text style={styles.profileGarageBadgeMuted}>On deck</Text>
+                  </View>
+                  <Text style={styles.profileGarageValue}>{backupBikeLabel}</Text>
+                </View>
+                {additionalGarageBikes.length ? (
+                  <View style={styles.profileGarageCardAlt}>
+                    <Text style={styles.profileGarageLabel}>Other builds</Text>
+                    <View style={styles.profilePillRow}>
+                      {additionalGarageBikes.map((bike) => (
+                        <View key={bike.id} style={styles.profileCommPill}>
+                          <Text style={styles.profileCommText}>
+                            {bike.nickname ?? bike.model}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                ) : null}
+              </View>
             </View>
-          </View>
 
-          <TouchableOpacity
-            activeOpacity={0.85}
-            style={styles.logoutButton}
-            onPress={onLogout}
-          >
-            <Text style={styles.logoutLabel}>Log out</Text>
-          </TouchableOpacity>
-        </ScrollView>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={styles.logoutButton}
+              onPress={onLogout}
+            >
+              <Text style={styles.logoutLabel}>Log out</Text>
+            </TouchableOpacity>
+          </ScrollView>
+        </View>
       );
       break;
     case 'overview':
