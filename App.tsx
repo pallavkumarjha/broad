@@ -6,11 +6,12 @@ import WelcomeScreen from './src/components/auth/WelcomeScreen';
 import OtpScreen from './src/components/auth/OtpScreen';
 import HomeScreen from './src/components/home/HomeScreen';
 import { useTheme } from './src/hooks/useTheme';
-import { useAppStore, useProfile } from './src/store';
+import { useAppStore, useProfile, type AuthVerificationData } from './src/store';
 import {
   DEFAULT_COUNTRY,
   type CountryOption,
 } from './src/constants/countryCodes';
+import { OTP_VERIFY_ENDPOINT } from './src/constants/auth';
 
 type AuthStep = 'welcome' | 'login' | 'otp';
 
@@ -23,7 +24,7 @@ type PhoneState = {
 
 export default function App() {
   const theme = useTheme();
-  const { user, setUser, setLoading, clearUser } = useAppStore();
+  const { user, setUser, setLoading, clearUser, setAuthSession } = useAppStore();
   const profile = useProfile();
   const [authStep, setAuthStep] = useState<AuthStep>('welcome');
   const [phoneState, setPhoneState] = useState<PhoneState>({
@@ -34,6 +35,7 @@ export default function App() {
   });
   const [fadeAnim] = useState(new Animated.Value(1));
   const [isVerifying, setIsVerifying] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
 
   const transitionTo = (nextStep: AuthStep) => {
     if (authStep === nextStep) {
@@ -81,6 +83,7 @@ export default function App() {
 
   const handleSendCode = (state: PhoneState) => {
     setPhoneState(state);
+    setVerifyError(null);
     return transitionTo('otp');
   };
 
@@ -93,21 +96,69 @@ export default function App() {
       return;
     }
 
+    setVerifyError(null);
     setIsVerifying(true);
     setLoading(true);
 
-    await new Promise((resolve) => setTimeout(resolve, 1200));
+    const baseUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '') ?? '';
+    const requestUrl = `${baseUrl}${OTP_VERIFY_ENDPOINT}`;
+    const phoneValue = phoneState.dialedNumber;
 
-    setUser({
-      id: profile.id,
-      name: profile.fullName,
-      phone: profile.phone,
-      email: profile.email,
-      avatar: profile.avatarUrl ?? null,
-    });
+    try {
+      if (!baseUrl) {
+        throw new Error('API base URL is not configured. Set EXPO_PUBLIC_API_URL.');
+      }
 
-    setLoading(false);
-    setIsVerifying(false);
+      if (!phoneValue) {
+        throw new Error('Missing phone number. Please go back and enter it again.');
+      }
+
+      const response = await fetch(requestUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ phone: phoneValue, token: code }),
+      });
+
+      const rawBody = await response.text();
+
+      if (!response.ok) {
+        throw new Error(rawBody || 'Invalid or expired code. Please try again.');
+      }
+
+      let parsed: VerifyOtpResponse | null = null;
+      if (rawBody) {
+        try {
+          parsed = JSON.parse(rawBody) as VerifyOtpResponse;
+        } catch (error) {
+          throw new Error('Unexpected response from verification service.');
+        }
+      }
+
+      if (!parsed?.success || !parsed.data) {
+        throw new Error('Verification response missing data.');
+      }
+
+      setAuthSession(parsed.data);
+
+      setUser({
+        id: profile.id,
+        name: profile.fullName,
+        phone: phoneValue,
+        email: profile.email,
+        avatar: profile.avatarUrl ?? null,
+      });
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Unable to verify code. Please try again.';
+      setVerifyError(message);
+    } finally {
+      setLoading(false);
+      setIsVerifying(false);
+    }
   };
 
   const handleLogout = () => {
@@ -141,6 +192,7 @@ export default function App() {
             onEditPhone={handleEditPhone}
             onSubmitCode={handleVerifyCode}
             isSubmitting={isVerifying}
+            errorMessage={verifyError ?? undefined}
           />
         );
         break;
@@ -179,4 +231,11 @@ export default function App() {
       />
     </>
   );
+}
+
+interface VerifyOtpResponse {
+  success: boolean;
+  data?: AuthVerificationData;
+  error?: string;
+  message?: string;
 }

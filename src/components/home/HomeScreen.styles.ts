@@ -12,6 +12,9 @@ export const createStyles = ({ colors }: CreateStylesParams) =>
       flex: 1,
       backgroundColor: colors.background,
     },
+    webSafeArea: {
+      alignItems: 'center',
+    },
     gradient: {
       ...StyleSheet.absoluteFillObject,
     },
@@ -20,6 +23,11 @@ export const createStyles = ({ colors }: CreateStylesParams) =>
       paddingTop: spacing.xl,
       paddingBottom: spacing.md,
       gap: spacing.md,
+    },
+    webContainer: {
+      width: '100%',
+      maxWidth: 1200,
+      alignSelf: 'center',
     },
     fill: {
       flex: 1,
@@ -32,6 +40,11 @@ export const createStyles = ({ colors }: CreateStylesParams) =>
       paddingTop: spacing.xl,
       paddingBottom: spacing.xxl + responsive.spacing(48),
       gap: spacing.xl,
+    },
+    webScrollContent: {
+      width: '100%',
+      maxWidth: 1200,
+      alignSelf: 'center',
     },
     overviewHeader: {
       gap: spacing.sm,

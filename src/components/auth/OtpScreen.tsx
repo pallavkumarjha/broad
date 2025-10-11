@@ -23,6 +23,7 @@ type OtpScreenProps = {
   onSubmitCode: (code: string) => Promise<void> | void;
   onResendCode?: () => Promise<void> | void;
   isSubmitting?: boolean;
+  errorMessage?: string;
 };
 
 const OtpScreen: React.FC<OtpScreenProps> = ({
@@ -31,6 +32,7 @@ const OtpScreen: React.FC<OtpScreenProps> = ({
   onSubmitCode,
   onResendCode,
   isSubmitting = false,
+  errorMessage,
 }) => {
   const theme = useTheme();
   const { colors, isDark } = theme;
@@ -71,6 +73,92 @@ const OtpScreen: React.FC<OtpScreenProps> = ({
     inputRef.current?.focus();
   };
 
+  const content = (
+    <View
+      style={[styles.container, Platform.OS === 'web' ? styles.webCard : null]}
+    >
+      <View style={styles.content}>
+        <View style={styles.topSection}>
+          <TouchableOpacity
+            accessibilityLabel="Edit phone number"
+            style={styles.editButton}
+            onPress={onEditPhone}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.editIcon}>←</Text>
+          </TouchableOpacity>
+
+          <View style={styles.heroSection}>
+            <Text style={styles.eyebrow}>VERIFICATION</Text>
+            <Text style={styles.heroTitle}>Check your phone.</Text>
+            <Text style={styles.heroSubtitle}>
+              Enter the code we just sent to complete your sign in.
+            </Text>
+            <Text style={styles.phoneHighlight}>{phoneNumber}</Text>
+          </View>
+        </View>
+
+        <View style={styles.otpSection}>
+          <View style={styles.otpInputContainer}>
+            <Text style={styles.otpLabel}>VERIFICATION CODE</Text>
+            <TextInput
+              ref={inputRef}
+              value={code}
+              onChangeText={handleChange}
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              maxLength={CODE_LENGTH}
+              style={styles.otpInput}
+              selectionColor={colors.accent}
+              importantForAutofill="yes"
+              autoComplete="sms-otp"
+              placeholder="Enter 6-digit code"
+              placeholderTextColor={colors.textTertiary}
+              autoFocus={true}
+            />
+
+              <View style={styles.helperRow}>
+                <Text style={styles.helperText}>Didn't see the code?</Text>
+                <TouchableOpacity
+                  accessibilityLabel="Resend verification code"
+                  style={styles.resendButton}
+                  onPress={onResendCode}
+                  disabled={!onResendCode || isSubmitting}
+                  activeOpacity={onResendCode ? 0.85 : 1}
+                >
+                  <Text style={styles.resendLabel}>Resend</Text>
+                </TouchableOpacity>
+              </View>
+              {errorMessage ? (
+                <Text style={styles.errorText} accessibilityRole="alert">
+                  {errorMessage}
+                </Text>
+              ) : null}
+            </View>
+
+            <TouchableOpacity
+            style={styles.submitButton}
+            activeOpacity={isComplete ? 0.85 : 1}
+            onPress={handleSubmit}
+            disabled={!isComplete || isSubmitting}
+          >
+            {isSubmitting ? (
+              <ActivityIndicator color={primaryActionTextColor} />
+            ) : (
+              <Text style={styles.submitLabel}>Confirm code</Text>
+            )}
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>
+          Need a hand? Email support@ridebroad.com and we’ll get you rolling.
+        </Text>
+      </View>
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <LinearGradient
@@ -82,86 +170,18 @@ const OtpScreen: React.FC<OtpScreenProps> = ({
       />
 
       <KeyboardAvoidingView
-        style={styles.keyboard}
+        style={[
+          styles.keyboard,
+          Platform.OS === 'web' ? styles.webKeyboard : null,
+        ]}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
-        <View style={styles.container}>
-          <View style={styles.content}>
-            <View style={styles.topSection}>
-              <TouchableOpacity
-                accessibilityLabel="Edit phone number"
-                style={styles.editButton}
-                onPress={onEditPhone}
-                activeOpacity={0.85}
-              >
-                <Text style={styles.editIcon}>←</Text>
-              </TouchableOpacity>
-
-              <View style={styles.heroSection}>
-                <Text style={styles.eyebrow}>VERIFICATION</Text>
-                <Text style={styles.heroTitle}>Check your phone.</Text>
-                <Text style={styles.heroSubtitle}>
-                  Enter the code we just sent to complete your sign in.
-                </Text>
-                <Text style={styles.phoneHighlight}>{phoneNumber}</Text>
-              </View>
-            </View>
-
-            <View style={styles.otpSection}>
-              <View style={styles.otpInputContainer}>
-                <Text style={styles.otpLabel}>VERIFICATION CODE</Text>
-                <TextInput
-                  ref={inputRef}
-                  value={code}
-                  onChangeText={handleChange}
-                  keyboardType="number-pad"
-                  textContentType="oneTimeCode"
-                  maxLength={CODE_LENGTH}
-                  style={styles.otpInput}
-                  selectionColor={colors.accent}
-                  importantForAutofill="yes"
-                  autoComplete="sms-otp"
-                  placeholder="Enter 6-digit code"
-                  placeholderTextColor={colors.textTertiary}
-                  autoFocus={true}
-                />
-
-                <View style={styles.helperRow}>
-                  <Text style={styles.helperText}>Didn't see the code?</Text>
-                  <TouchableOpacity
-                    accessibilityLabel="Resend verification code"
-                    style={styles.resendButton}
-                    onPress={onResendCode}
-                    disabled={!onResendCode || isSubmitting}
-                    activeOpacity={onResendCode ? 0.85 : 1}
-                  >
-                    <Text style={styles.resendLabel}>Resend</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              <TouchableOpacity
-                style={styles.submitButton}
-                activeOpacity={isComplete ? 0.85 : 1}
-                onPress={handleSubmit}
-                disabled={!isComplete || isSubmitting}
-              >
-                {isSubmitting ? (
-                  <ActivityIndicator color={primaryActionTextColor} />
-                ) : (
-                  <Text style={styles.submitLabel}>Confirm code</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>
-              Need a hand? Email support@ridebroad.com and we’ll get you rolling.
-            </Text>
-          </View>
-        </View>
+        {Platform.OS === 'web' ? (
+          <View style={styles.webWrapper}>{content}</View>
+        ) : (
+          content
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

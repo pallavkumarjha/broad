@@ -33,6 +33,9 @@ interface AppState {
     theme: 'light' | 'dark';
     activeScreen: string;
   };
+
+  // Auth session snapshot
+  authSession: AuthVerificationData | null;
   
   // Actions
   setUser: (user: Partial<AppState['user']>) => void;
@@ -46,6 +49,34 @@ interface AppState {
   setLoading: (loading: boolean) => void;
   setTheme: (theme: 'light' | 'dark') => void;
   setActiveScreen: (screen: string) => void;
+  setAuthSession: (session: AuthVerificationData | null) => void;
+}
+
+interface AuthVerificationData {
+  user: {
+    id: string;
+    phone: string | null;
+    email: string | null;
+  };
+  profile: {
+    id: string;
+    handle: string | null;
+    display_name: string | null;
+    bio: string | null;
+    avatar_url: string | null;
+    country_code: string | null;
+    phone_number: string | null;
+    expo_push_token: string | null;
+    role: string | null;
+    created_at: string | null;
+    updated_at: string | null;
+  };
+  session: {
+    access_token: string;
+    refresh_token: string;
+    expires_at: number;
+  };
+  isNewUser: boolean;
 }
 
 // Create the store with devtools for debugging
@@ -69,6 +100,7 @@ export const useAppStore = create<AppState>()(
         theme: 'light',
         activeScreen: 'Home',
       },
+      authSession: null,
       
       // Actions
       setUser: (userData) =>
@@ -94,6 +126,7 @@ export const useAppStore = create<AppState>()(
             profile: userProfile,
             rides: rideCollections,
             garageDashboard: garageDashboardData,
+            authSession: null,
           },
           false,
           'clearUser'
@@ -157,6 +190,14 @@ export const useAppStore = create<AppState>()(
           false,
           'setActiveScreen'
         ),
+      setAuthSession: (session) =>
+        set(
+          {
+            authSession: session,
+          },
+          false,
+          'setAuthSession'
+        ),
     }),
     {
       name: 'app-store', // Store name for devtools
@@ -173,3 +214,5 @@ export const useProfile = () => useAppStore((state) => state.profile);
 export const useRideCollections = () => useAppStore((state) => state.rides);
 export const useGarageDashboard = () =>
   useAppStore((state) => state.garageDashboard);
+export const useAuthSession = () => useAppStore((state) => state.authSession);
+export type { AuthVerificationData };

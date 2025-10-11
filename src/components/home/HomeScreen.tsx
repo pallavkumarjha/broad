@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Image,
+  Platform,
   SafeAreaView,
   ScrollView,
   Text,
@@ -67,6 +68,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
   const { colors } = theme;
 
   const styles = useMemo(() => createStyles({ colors }), [colors]);
+  const isWeb = Platform.OS === 'web';
   const [activeTab, setActiveTab] = useState<string>(NAV_ITEMS[0].key);
   const [activeRide, setActiveRide] = useState<RideDetails | null>(null);
   const [isRideSheetVisible, setRideSheetVisible] = useState(false);
@@ -208,13 +210,23 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
       break;
     case 'profile':
       content = (
-        <View style={styles.profileScreen}>
-          <View style={styles.profileHeaderSticky}>
+        <View
+          style={[styles.profileScreen, isWeb ? styles.webContainer : null]}
+        >
+          <View
+            style={[
+              styles.profileHeaderSticky,
+              isWeb ? styles.webContainer : null,
+            ]}
+          >
             <Text style={styles.profileHeaderTitle}>Profile</Text>
           </View>
           <ScrollView
             style={styles.fill}
-            contentContainerStyle={styles.profileScrollContent}
+            contentContainerStyle={[
+              styles.profileScrollContent,
+              isWeb ? styles.webScrollContent : null,
+            ]}
             showsVerticalScrollIndicator={false}
           >
             <LinearGradient
@@ -356,7 +368,10 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
       content = (
         <ScrollView
           style={styles.fill}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            isWeb ? styles.webScrollContent : null,
+          ]}
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.overviewHeader}>
@@ -501,7 +516,9 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView
+      style={[styles.safeArea, isWeb ? styles.webSafeArea : null]}
+    >
       <LinearGradient
         colors={[colors.surfaceVariant, 'transparent', colors.background]}
         start={{ x: 0, y: 0 }}
@@ -510,7 +527,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
         pointerEvents="none"
       />
 
-      <View style={styles.container}>
+      <View style={[styles.container, isWeb ? styles.webContainer : null]}>
         <View style={styles.content}>{content}</View>
         <HomeBottomNav items={NAV_ITEMS} activeKey={activeTab} onTabPress={handleTabPress} />
       </View>

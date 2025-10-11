@@ -26,10 +26,34 @@ export const createStyles = ({
     keyboard: {
       flex: 1,
     },
+    webKeyboard: {
+      width: '100%',
+      alignItems: 'center',
+      paddingVertical: spacing.xxl,
+    },
     container: {
       flex: 1,
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.xl,
+    },
+    webWrapper: {
+      width: '100%',
+      alignItems: 'center',
+    },
+    webCard: {
+      width: '100%',
+      maxWidth: 720,
+      borderRadius: spacing.xl,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      shadowColor: colors.accent,
+      shadowOpacity: 0.1,
+      shadowRadius: 32,
+      shadowOffset: { width: 0, height: 24 },
+      elevation: 12,
+      paddingHorizontal: spacing.xxl,
+      paddingVertical: spacing.xxl,
     },
     content: {
       flex: 1,
@@ -179,6 +203,10 @@ export const createStyles = ({
     helperText: {
       fontSize: typography.caption,
       color: colors.textSecondary,
+    },
+    errorText: {
+      fontSize: typography.caption,
+      color: colors.error,
     },
     resendButton: {
       paddingHorizontal: spacing.xs,

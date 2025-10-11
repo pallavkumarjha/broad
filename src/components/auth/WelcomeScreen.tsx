@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   SafeAreaView,
+  Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../../hooks/useTheme';
@@ -125,8 +126,69 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onGetStarted }) => {
           color: colors.textTertiary,
           textAlign: 'center',
         },
+        webWrapper: {
+          flex: 1,
+          paddingVertical: spacing.xxl,
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        webCard: {
+          width: '100%',
+          maxWidth: 920,
+          borderRadius: spacing.xl,
+          borderWidth: 1,
+          borderColor: colors.border,
+          backgroundColor: colors.surface,
+          shadowColor: colors.accent,
+          shadowOpacity: 0.08,
+          shadowRadius: 32,
+          shadowOffset: { width: 0, height: 24 },
+          elevation: 12,
+        },
       }),
     [colors]
+  );
+
+  const content = (
+    <View
+      style={[styles.container, Platform.OS === 'web' ? styles.webCard : null]}
+    >
+      <View style={styles.brandRow}>
+        <View style={styles.brandMark}>
+          <Text style={styles.brandGlyph}>BROAD</Text>
+          <View style={styles.accentDot} />
+        </View>
+        <Text style={styles.brandTagline}>Modern Motorcycle Collective</Text>
+      </View>
+
+      <View style={styles.heroSection}>
+        <Text style={styles.eyebrow}>PREMIUM RIDING NETWORK</Text>
+        <Text style={styles.heroTitle}>Ride. Share. Connect.</Text>
+        <Text style={styles.heroSubtitle}>
+          Discover curated routes, meet local crews, and celebrate the culture that moves us.
+        </Text>
+        <View style={styles.accentDivider} />
+      </View>
+
+      <View style={styles.ctaSection}>
+        <TouchableOpacity
+          activeOpacity={0.9}
+          style={styles.primaryButton}
+          onPress={onGetStarted}
+        >
+          <Text style={styles.primaryLabel}>Enter The Garage</Text>
+        </TouchableOpacity>
+
+        <View style={styles.secondaryHint}>
+          <Text style={styles.secondaryText}>
+            Already part of the crew? Log in to continue.
+          </Text>
+          <Text style={styles.legalText}>
+            By continuing you agree to our Terms of Use and Privacy Policy.
+          </Text>
+        </View>
+      </View>
+    </View>
   );
 
   return (
@@ -137,38 +199,11 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onGetStarted }) => {
         end={{ x: 1, y: 1 }}
         style={styles.gradientGlow}
       />
-
-      <View style={styles.container}>
-        <View style={styles.brandRow}>
-          <View style={styles.brandMark}>
-            <Text style={styles.brandGlyph}>BROAD</Text>
-            <View style={styles.accentDot} />
-          </View>
-          <Text style={styles.brandTagline}>Modern Motorcycle Collective</Text>
-        </View>
-
-        <View style={styles.heroSection}>
-          <Text style={styles.eyebrow}>PREMIUM RIDING NETWORK</Text>
-          <Text style={styles.heroTitle}>Ride. Share. Connect.</Text>
-          <Text style={styles.heroSubtitle}>
-            Discover curated routes, meet local crews, and celebrate the culture that moves us.
-          </Text>
-          <View style={styles.accentDivider} />
-        </View>
-
-        <View style={styles.ctaSection}>
-          <TouchableOpacity activeOpacity={0.9} style={styles.primaryButton} onPress={onGetStarted}>
-            <Text style={styles.primaryLabel}>Enter The Garage</Text>
-          </TouchableOpacity>
-
-          <View style={styles.secondaryHint}>
-            <Text style={styles.secondaryText}>Already part of the crew? Log in to continue.</Text>
-            <Text style={styles.legalText}>
-              By continuing you agree to our Terms of Use and Privacy Policy.
-            </Text>
-          </View>
-        </View>
-      </View>
+      {Platform.OS === 'web' ? (
+        <View style={styles.webWrapper}>{content}</View>
+      ) : (
+        content
+      )}
     </SafeAreaView>
   );
 };
