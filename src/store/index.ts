@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { devtools } from 'zustand/middleware';
+import { devtools } from 'zustand/middleware.js';
 import { userProfile } from '../data/profile';
 import { rideCollections } from '../data/rides';
 import { garageDashboardData } from '../data/garage';
