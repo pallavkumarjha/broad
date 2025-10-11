@@ -13,6 +13,7 @@ import DateTimePicker, {
   DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
 import { useTheme } from '../../hooks/useTheme';
+import BackButton from '../common/BackButton';
 import { createStyles } from './CreateTripScreen.styles';
 
 type Option = {
@@ -650,15 +651,7 @@ const CreateTripScreen: React.FC = () => {
       <View style={styles.actionGroup}>
         <View style={styles.actionRow}>
           {activeStepIndex > 0 && (
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="Go back one step"
-              activeOpacity={0.85}
-              style={styles.secondaryButton}
-              onPress={handleBack}
-            >
-              <Text style={styles.secondaryButtonLabel}>Back</Text>
-            </TouchableOpacity>
+            <BackButton onPress={handleBack} accessibilityLabel="Go back one step" />
           )}
 
           <TouchableOpacity

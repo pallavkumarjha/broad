@@ -14,6 +14,7 @@ import { useTheme } from '../../hooks/useTheme';
 import type { CountryOption } from '../../constants/countryCodes';
 import { usePhoneInput } from '../../hooks/usePhoneInput';
 import { CountryPickerModal } from './CountryPickerModal';
+import BackButton from '../common/BackButton';
 import { createStyles } from './LoginScreen.styles';
 
 interface LoginScreenProps {
@@ -107,32 +108,18 @@ const LoginScreen: React.FC<LoginScreenProps> = ({
 
       <KeyboardAvoidingView
         style={styles.keyboard}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
         <View style={styles.container}>
           <View style={styles.content}>
             <View style={styles.topSection}>
               <View style={styles.navRow}>
                 {onBack ? (
-                  <TouchableOpacity
-                    accessibilityLabel="Go back"
-                    style={styles.backButton}
-                    onPress={onBack}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.backIcon}>←</Text>
-                  </TouchableOpacity>
+                  <BackButton onPress={onBack} />
                 ) : (
                   <View style={styles.backButtonPlaceholder} />
                 )}
-              </View>
-
-              <View style={styles.brandRow}>
-                <View style={styles.brandMark}>
-                  <Text style={styles.brandGlyph}>BROAD</Text>
-                  <View style={styles.accentDot} />
-                </View>
-                <Text style={styles.brandTagline}>Modern Motorcycle Collective</Text>
               </View>
 
               <View style={styles.heroSection}>

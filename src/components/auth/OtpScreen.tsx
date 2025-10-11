@@ -83,7 +83,8 @@ const OtpScreen: React.FC<OtpScreenProps> = ({
 
       <KeyboardAvoidingView
         style={styles.keyboard}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
         <View style={styles.container}>
           <View style={styles.content}>
@@ -108,7 +109,8 @@ const OtpScreen: React.FC<OtpScreenProps> = ({
             </View>
 
             <View style={styles.otpSection}>
-              <Pressable style={styles.otpInputShell} onPress={handleFocusInput}>
+              <View style={styles.otpInputContainer}>
+                <Text style={styles.otpLabel}>VERIFICATION CODE</Text>
                 <TextInput
                   ref={inputRef}
                   value={code}
@@ -116,31 +118,17 @@ const OtpScreen: React.FC<OtpScreenProps> = ({
                   keyboardType="number-pad"
                   textContentType="oneTimeCode"
                   maxLength={CODE_LENGTH}
-                  style={styles.otpHiddenInput}
+                  style={styles.otpInput}
                   selectionColor={colors.accent}
                   importantForAutofill="yes"
                   autoComplete="sms-otp"
-                  accessible={false}
+                  placeholder="Enter 6-digit code"
+                  placeholderTextColor={colors.textTertiary}
+                  autoFocus={true}
                 />
 
-                <View style={styles.otpBoxes}>
-                  {Array.from({ length: CODE_LENGTH }).map((_, index) => {
-                    const digit = code[index] ?? '';
-                    const isActive = index === code.length;
-
-                    return (
-                      <View
-                        key={`otp-${index}`}
-                        style={[styles.otpBox, isActive && styles.otpBoxActive]}
-                      >
-                        <Text style={styles.otpDigit}>{digit}</Text>
-                      </View>
-                    );
-                  })}
-                </View>
-
                 <View style={styles.helperRow}>
-                  <Text style={styles.helperText}>Didn’t see the code?</Text>
+                  <Text style={styles.helperText}>Didn't see the code?</Text>
                   <TouchableOpacity
                     accessibilityLabel="Resend verification code"
                     style={styles.resendButton}
@@ -151,7 +139,7 @@ const OtpScreen: React.FC<OtpScreenProps> = ({
                     <Text style={styles.resendLabel}>Resend</Text>
                   </TouchableOpacity>
                 </View>
-              </Pressable>
+              </View>
 
               <TouchableOpacity
                 style={styles.submitButton}

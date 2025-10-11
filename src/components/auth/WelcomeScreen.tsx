@@ -30,7 +30,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onGetStarted }) => {
         container: {
           flex: 1,
           paddingHorizontal: spacing.lg,
-          paddingTop: spacing.xl,
+          paddingTop: responsive.spacing(96),
           paddingBottom: spacing.xxl,
           justifyContent: 'space-between',
         },
