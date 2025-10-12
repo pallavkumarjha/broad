@@ -1,11 +1,12 @@
 import { create } from 'zustand';
-import { devtools } from 'zustand/middleware.js';
+import { devtools, persist, createJSONStorage } from 'zustand/middleware.js';
 import { userProfile } from '../data/profile';
 import { rideCollections } from '../data/rides';
 import { garageDashboardData } from '../data/garage';
 import type { UserProfile } from '../data/profile';
 import type { RideDetails } from '../components/rides/types';
 import type { GarageDashboardData } from '../data/garage';
+import { getPersistStorage } from '../utils/persistStorage';
 
 // Define the app state interface
 interface AppState {
@@ -82,7 +83,8 @@ interface AuthVerificationData {
 // Create the store with devtools for debugging
 export const useAppStore = create<AppState>()(
   devtools(
-    (set) => ({
+    persist(
+      (set) => ({
       // Initial state
       user: {
         id: null,
@@ -198,9 +200,20 @@ export const useAppStore = create<AppState>()(
           false,
           'setAuthSession'
         ),
-    }),
+      }),
+      {
+        name: 'app-store',
+        partialize: (state) => ({
+          user: state.user,
+          authSession: state.authSession,
+          profile: state.profile,
+          ui: state.ui,
+        }),
+        storage: createJSONStorage(() => getPersistStorage()),
+      }
+    ),
     {
-      name: 'app-store', // Store name for devtools
+      name: 'app-store',
     }
   )
 );

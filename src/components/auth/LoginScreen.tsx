@@ -17,6 +17,7 @@ import { CountryPickerModal } from './CountryPickerModal';
 import BackButton from '../common/BackButton';
 import { createStyles } from './LoginScreen.styles';
 import { PHONE_VERIFICATION_ENDPOINT } from '../../constants/auth';
+import { getApiBaseUrl } from '../../constants/api';
 
 interface LoginScreenProps {
   onBack?: () => void;
@@ -86,14 +87,9 @@ const LoginScreen: React.FC<LoginScreenProps> = ({
     setIsLoading(true);
 
     const payload = { country, digits, formatted, dialedNumber };
-    const baseUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '') ?? '';
-    const requestUrl = `${baseUrl}${PHONE_VERIFICATION_ENDPOINT}`;
+    const requestUrl = `${getApiBaseUrl()}${PHONE_VERIFICATION_ENDPOINT}`;
 
     try {
-      if (!baseUrl) {
-        throw new Error('API base URL is not configured. Set EXPO_PUBLIC_API_URL.');
-      }
-
       if (!dialedNumber) {
         throw new Error('Enter a valid phone number to continue.');
       }

@@ -6,12 +6,17 @@ import WelcomeScreen from './src/components/auth/WelcomeScreen';
 import OtpScreen from './src/components/auth/OtpScreen';
 import HomeScreen from './src/components/home/HomeScreen';
 import { useTheme } from './src/hooks/useTheme';
-import { useAppStore, useProfile, type AuthVerificationData } from './src/store';
+import {
+  useAppStore,
+  useProfile,
+  type AuthVerificationData,
+} from './src/store';
 import {
   DEFAULT_COUNTRY,
   type CountryOption,
 } from './src/constants/countryCodes';
 import { OTP_VERIFY_ENDPOINT } from './src/constants/auth';
+import { getApiBaseUrl } from './src/constants/api';
 
 type AuthStep = 'welcome' | 'login' | 'otp';
 
@@ -24,7 +29,14 @@ type PhoneState = {
 
 export default function App() {
   const theme = useTheme();
-  const { user, setUser, setLoading, clearUser, setAuthSession } = useAppStore();
+  const {
+    user,
+    setUser,
+    setLoading,
+    clearUser,
+    setAuthSession,
+    setProfile,
+  } = useAppStore();
   const profile = useProfile();
   const [authStep, setAuthStep] = useState<AuthStep>('welcome');
   const [phoneState, setPhoneState] = useState<PhoneState>({
@@ -100,15 +112,10 @@ export default function App() {
     setIsVerifying(true);
     setLoading(true);
 
-    const baseUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '') ?? '';
-    const requestUrl = `${baseUrl}${OTP_VERIFY_ENDPOINT}`;
+    const requestUrl = `${getApiBaseUrl()}${OTP_VERIFY_ENDPOINT}`;
     const phoneValue = phoneState.dialedNumber;
 
     try {
-      if (!baseUrl) {
-        throw new Error('API base URL is not configured. Set EXPO_PUBLIC_API_URL.');
-      }
-
       if (!phoneValue) {
         throw new Error('Missing phone number. Please go back and enter it again.');
       }
@@ -140,14 +147,38 @@ export default function App() {
         throw new Error('Verification response missing data.');
       }
 
-      setAuthSession(parsed.data);
+      const authData = parsed.data;
+      setAuthSession(authData);
+
+      const apiProfile = authData.profile;
+      const apiUser = authData.user;
+      const normalizedPhone =
+        apiProfile?.phone_number ?? apiUser?.phone ?? phoneValue;
+      const displayName = apiProfile?.display_name ?? profile.fullName;
+      const preferredName =
+        apiProfile?.display_name?.split(' ')[0] ?? profile.preferredName;
+      const handle = apiProfile?.handle ?? profile.handle;
+      const avatarUrl = apiProfile?.avatar_url ?? profile.avatarUrl;
+      const email = apiUser?.email ?? profile.email;
+      const profileId = apiProfile?.id ?? apiUser?.id ?? profile.id;
+
+      setProfile({
+        ...profile,
+        id: profileId,
+        fullName: displayName,
+        preferredName,
+        handle,
+        email,
+        phone: normalizedPhone,
+        avatarUrl,
+      });
 
       setUser({
-        id: profile.id,
-        name: profile.fullName,
-        phone: phoneValue,
-        email: profile.email,
-        avatar: profile.avatarUrl ?? null,
+        id: apiUser?.id ?? profileId,
+        name: displayName,
+        phone: normalizedPhone,
+        email,
+        avatar: avatarUrl ?? null,
       });
     } catch (error) {
       const message =
