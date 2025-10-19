@@ -6,17 +6,12 @@ import WelcomeScreen from './src/components/auth/WelcomeScreen';
 import OtpScreen from './src/components/auth/OtpScreen';
 import HomeScreen from './src/components/home/HomeScreen';
 import { useTheme } from './src/hooks/useTheme';
-import {
-  useAppStore,
-  useProfile,
-  type AuthVerificationData,
-} from './src/store';
+import { useAppStore, useProfile } from './src/store';
 import {
   DEFAULT_COUNTRY,
   type CountryOption,
 } from './src/constants/countryCodes';
-import { OTP_VERIFY_ENDPOINT } from './src/constants/auth';
-import { getApiBaseUrl } from './src/constants/api';
+import { AuthService } from './src/services/authService';
 
 type AuthStep = 'welcome' | 'login' | 'otp';
 
@@ -112,7 +107,6 @@ export default function App() {
     setIsVerifying(true);
     setLoading(true);
 
-    const requestUrl = `${getApiBaseUrl()}${OTP_VERIFY_ENDPOINT}`;
     const phoneValue = phoneState.dialedNumber;
 
     try {
@@ -120,34 +114,7 @@ export default function App() {
         throw new Error('Missing phone number. Please go back and enter it again.');
       }
 
-      const response = await fetch(requestUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ phone: phoneValue, token: code }),
-      });
-
-      const rawBody = await response.text();
-
-      if (!response.ok) {
-        throw new Error(rawBody || 'Invalid or expired code. Please try again.');
-      }
-
-      let parsed: VerifyOtpResponse | null = null;
-      if (rawBody) {
-        try {
-          parsed = JSON.parse(rawBody) as VerifyOtpResponse;
-        } catch (error) {
-          throw new Error('Unexpected response from verification service.');
-        }
-      }
-
-      if (!parsed?.success || !parsed.data) {
-        throw new Error('Verification response missing data.');
-      }
-
-      const authData = parsed.data;
+      const authData = await AuthService.verifyOtp(phoneValue, code);
       setAuthSession(authData);
 
       const apiProfile = authData.profile;
@@ -182,8 +149,8 @@ export default function App() {
       });
     } catch (error) {
       const message =
-        error instanceof Error
-          ? error.message
+        typeof error === 'object' && error !== null && 'message' in error
+          ? String((error as { message?: unknown }).message)
           : 'Unable to verify code. Please try again.';
       setVerifyError(message);
     } finally {
@@ -262,11 +229,4 @@ export default function App() {
       />
     </>
   );
-}
-
-interface VerifyOtpResponse {
-  success: boolean;
-  data?: AuthVerificationData;
-  error?: string;
-  message?: string;
 }

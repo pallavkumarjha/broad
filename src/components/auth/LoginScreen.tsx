@@ -16,8 +16,7 @@ import { usePhoneInput } from '../../hooks/usePhoneInput';
 import { CountryPickerModal } from './CountryPickerModal';
 import BackButton from '../common/BackButton';
 import { createStyles } from './LoginScreen.styles';
-import { PHONE_VERIFICATION_ENDPOINT } from '../../constants/auth';
-import { getApiBaseUrl } from '../../constants/api';
+import { AuthService } from '../../services/authService';
 
 interface LoginScreenProps {
   onBack?: () => void;
@@ -87,33 +86,19 @@ const LoginScreen: React.FC<LoginScreenProps> = ({
     setIsLoading(true);
 
     const payload = { country, digits, formatted, dialedNumber };
-    const requestUrl = `${getApiBaseUrl()}${PHONE_VERIFICATION_ENDPOINT}`;
 
     try {
       if (!dialedNumber) {
         throw new Error('Enter a valid phone number to continue.');
       }
 
-      const response = await fetch(requestUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ phone: dialedNumber }),
-      });
-
-      if (!response.ok) {
-        const errorBody = await response.text();
-        throw new Error(
-          errorBody || 'Failed to send verification code. Please try again.'
-        );
-      }
+      await AuthService.requestPhoneVerification(dialedNumber);
 
       await Promise.resolve(onSendCode(payload));
     } catch (error) {
       const message =
-        error instanceof Error
-          ? error.message
+        typeof error === 'object' && error !== null && 'message' in error
+          ? String((error as { message?: unknown }).message)
           : 'Unable to send verification code. Please try again.';
       setSubmitError(message);
     } finally {

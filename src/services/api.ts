@@ -1,8 +1,9 @@
 import ky, { HTTPError, TimeoutError } from 'ky';
 import { useAppStore } from '../store';
+import { getApiBaseUrl } from '../constants/api';
 
 // API configuration
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'https://api.example.com';
+const API_BASE_URL = getApiBaseUrl();
 const API_TIMEOUT = 30000; // 30 seconds
 
 // Create ky instance with default configuration
@@ -11,7 +12,7 @@ export const api = ky.create({
   timeout: API_TIMEOUT,
   retry: {
     limit: 2,
-    methods: ['get', 'put', 'head', 'delete', 'options', 'trace'],
+    methods: ['get', 'post', 'put', 'patch', 'head', 'delete', 'options', 'trace'],
     statusCodes: [408, 413, 429, 500, 502, 503, 504],
   },
   hooks: {
