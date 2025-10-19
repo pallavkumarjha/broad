@@ -23,9 +23,8 @@ export const createStyles = ({ colors, isDark }: CreateStylesParams) =>
       borderRadius: responsive.spacing(22),
       borderWidth: 1,
       borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-      backgroundColor: colors.background,
+      backgroundColor: colors.primaryDark,
       overflow: 'hidden',
-
     },
     container: {
       flexDirection: 'row',
@@ -95,6 +94,7 @@ export const createStyles = ({ colors, isDark }: CreateStylesParams) =>
       alignItems: 'center',
       gap: spacing.xs,
       position: 'relative',
+      color: "white",
     },
     iconCrewHead: {
       width: ICON_SIZE * 0.34,

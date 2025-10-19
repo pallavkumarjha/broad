@@ -5,11 +5,14 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
+  Alert,
 } from 'react-native';
 import { useTheme } from '../../hooks/useTheme';
 import { responsive, spacing, typography } from '../../styles/responsive';
 import type { UserProfile } from '../../data/profile';
 import BottomSheet from '../common/BottomSheet';
+import { ProfileService } from '../../services/profileService';
+import { useAppStore } from '../../store';
 
 interface EditProfileBottomSheetProps {
   visible: boolean;
@@ -25,12 +28,10 @@ export const EditProfileBottomSheet: React.FC<EditProfileBottomSheetProps> = ({
   onSave,
 }) => {
   const { colors } = useTheme();
+  const [isLoading, setIsLoading] = useState(false);
   
   const [formData, setFormData] = useState({
     fullName: profile.fullName,
-    preferredName: profile.preferredName,
-    handle: profile.handle,
-    email: profile.email,
     homeBase: profile.homeBase,
     bio: profile.bio,
   });
@@ -93,6 +94,7 @@ export const EditProfileBottomSheet: React.FC<EditProfileBottomSheetProps> = ({
       },
       saveButton: {
         backgroundColor: colors.primary,
+        opacity: isLoading ? 0.6 : 1,
       },
       cancelButtonText: {
         fontSize: responsive.fontSize(16),
@@ -105,25 +107,38 @@ export const EditProfileBottomSheet: React.FC<EditProfileBottomSheetProps> = ({
         color: colors.background,
       },
     }),
-    [colors]
+    [colors, isLoading]
   );
 
   const handleInputChange = (field: keyof typeof formData, value: string) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handleSave = () => {
-    onSave(formData);
-    onClose();
+  const handleSave = async () => {
+    const { authSession } = useAppStore.getState();
+    
+    if (!authSession?.user?.id) {
+      Alert.alert('Error', 'User not authenticated');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const updatedProfile = await ProfileService.updateProfile(authSession.user.id, formData);
+      onSave(updatedProfile);
+      onClose();
+    } catch (error) {
+      console.error('Failed to update profile:', error);
+      Alert.alert('Error', 'Failed to update profile. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleCancel = () => {
     // Reset form data to original profile values
     setFormData({
       fullName: profile.fullName,
-      preferredName: profile.preferredName,
-      handle: profile.handle,
-      email: profile.email,
       homeBase: profile.homeBase,
       bio: profile.bio,
     });
@@ -153,48 +168,6 @@ export const EditProfileBottomSheet: React.FC<EditProfileBottomSheetProps> = ({
             placeholderTextColor={colors.textSecondary}
             autoCapitalize="words"
             testID="full-name-input"
-          />
-        </View>
-
-        <View style={styles.fieldContainer}>
-          <Text style={styles.label}>Preferred Name</Text>
-          <TextInput
-            style={styles.input}
-            value={formData.preferredName}
-            onChangeText={(value) => handleInputChange('preferredName', value)}
-            placeholder="Enter your preferred name"
-            placeholderTextColor={colors.textSecondary}
-            autoCapitalize="words"
-            testID="preferred-name-input"
-          />
-        </View>
-
-        <View style={styles.fieldContainer}>
-          <Text style={styles.label}>Handle</Text>
-          <TextInput
-            style={styles.input}
-            value={formData.handle}
-            onChangeText={(value) => handleInputChange('handle', value)}
-            placeholder="@username"
-            placeholderTextColor={colors.textSecondary}
-            autoCapitalize="none"
-            autoCorrect={false}
-            testID="handle-input"
-          />
-        </View>
-
-        <View style={styles.fieldContainer}>
-          <Text style={styles.label}>Email</Text>
-          <TextInput
-            style={styles.input}
-            value={formData.email}
-            onChangeText={(value) => handleInputChange('email', value)}
-            placeholder="Enter your email"
-            placeholderTextColor={colors.textSecondary}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            testID="email-input"
           />
         </View>
 
@@ -231,6 +204,7 @@ export const EditProfileBottomSheet: React.FC<EditProfileBottomSheetProps> = ({
             style={[styles.button, styles.cancelButton]}
             onPress={handleCancel}
             testID="cancel-button"
+            disabled={isLoading}
           >
             <Text style={styles.cancelButtonText}>Cancel</Text>
           </TouchableOpacity>
@@ -239,8 +213,11 @@ export const EditProfileBottomSheet: React.FC<EditProfileBottomSheetProps> = ({
             style={[styles.button, styles.saveButton]}
             onPress={handleSave}
             testID="save-button"
+            disabled={isLoading}
           >
-            <Text style={styles.saveButtonText}>Save Changes</Text>
+            <Text style={styles.saveButtonText}>
+              {isLoading ? 'Saving...' : 'Save Changes'}
+            </Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

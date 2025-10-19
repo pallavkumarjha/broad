@@ -25,7 +25,7 @@ const HomeBottomNav: React.FC<HomeBottomNavProps> = ({ items, activeKey, onTabPr
   const styles = useMemo(() => createStyles({ colors, isDark }), [colors, isDark]);
 
   const renderIcon = (icon: HomeNavIcon, isActive: boolean) => {
-    const tone = isActive ? colors.accent : colors.textSecondary;
+    const tone = isActive ? colors.accent : '#FFFFFF';
 
     switch (icon) {
       case 'overview':

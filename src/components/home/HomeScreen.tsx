@@ -20,13 +20,6 @@ import ProfileScreen from '../profile/ProfileScreen';
 import OverviewScreen from '../overview/OverviewScreen';
 import type { RideDetails } from '../rides/types';
 
-const RIDE_STATUS_LABELS: Record<RideDetails['status'], string> = {
-  confirmed: 'Confirmed',
-  waitlisted: 'Waitlist Active',
-  draft: 'Draft',
-  published: 'Published',
-};
-
 const NAV_ITEMS: HomeBottomNavItem[] = [
   {
     key: 'overview',
@@ -98,18 +91,6 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
 
     return () => clearTimeout(timeout);
   }, [isRideSheetVisible]);
-
-  const renderComingSoon = (
-    badge: string,
-    headline: string,
-    description: string
-  ): React.ReactNode => (
-    <View style={styles.comingSoonCard}>
-      <Text style={styles.comingSoonBadge}>{badge}</Text>
-      <Text style={styles.comingSoonTitle}>{headline}</Text>
-      <Text style={styles.comingSoonCopy}>{description}</Text>
-    </View>
-  );
 
   let content: React.ReactNode;
 

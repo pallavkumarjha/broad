@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Image,
   Platform,
@@ -13,6 +13,7 @@ import { createStyles } from '../home/HomeScreen.styles';
 import EditProfileBottomSheet from './EditProfileBottomSheet';
 import type { UserProfile } from '../../data/profile';
 import { useProfile, useAppStore } from '../../store';
+import { ProfileService } from '../../services/profileService';
 
 type ProfileScreenProps = {
   onLogout: () => void;
@@ -27,6 +28,47 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ onLogout }) => {
   const [isEditProfileModalVisible, setEditProfileModalVisible] = useState(false);
   const profile = useProfile();
   const setProfile = useAppStore((state) => state.setProfile);
+  const userId = useAppStore((state) => state.user.id);
+  const isAuthenticated = useAppStore((state) => state.user.isAuthenticated);
+  const authSessionUserId = useAppStore((state) => state.authSession?.user?.id ?? null);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return;
+    }
+
+    const targetProfileId = userId ?? authSessionUserId ?? profile.id;
+
+    if (!targetProfileId) {
+      return;
+    }
+
+    let isMounted = true;
+
+    const loadProfile = async () => {
+      try {
+        const apiProfile = await ProfileService.getProfile(targetProfileId);
+
+        if (!isMounted || !apiProfile || Object.keys(apiProfile).length === 0) {
+          return;
+        }
+
+        const currentProfile = useAppStore.getState().profile;
+        setProfile({
+          ...currentProfile,
+          ...apiProfile,
+        });
+      } catch (error) {
+        console.error('Failed to fetch profile:', error);
+      }
+    };
+
+    void loadProfile();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated, userId, authSessionUserId, setProfile, profile.id]);
 
   const openEditProfileModal = useCallback(() => {
     setEditProfileModalVisible(true);

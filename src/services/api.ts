@@ -18,9 +18,9 @@ export const api = ky.create({
     beforeRequest: [
       (request) => {
         // Add auth token if available
-        const { user } = useAppStore.getState();
-        if (user.isAuthenticated && user.id) {
-          request.headers.set('Authorization', `Bearer ${user.id}`);
+        const { authSession } = useAppStore.getState();
+        if (authSession?.session?.access_token) {
+          request.headers.set('Authorization', `Bearer ${authSession.session.access_token}`);
         }
         
         // Add common headers
