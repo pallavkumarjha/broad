@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { FlatList, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '../../hooks/useTheme';
-import { useProfile, useRideCollections } from '../../store';
+import { useProfile, useRideCollections, useMyRides } from '../../store';
 import type { RideDetails, RideStatus } from './types';
 import { createStyles } from './RidesScreen.styles';
 
@@ -59,11 +59,15 @@ const RidesScreen: React.FC<RidesScreenProps> = ({ onRidePress }) => {
 
   const rideCollections = useRideCollections();
   const profile = useProfile();
+  const myRides = useMyRides();
 
-  const createdByUser = useMemo(
-    () => rideCollections.created.filter((ride) => ride.owner.id === profile.id),
-    [rideCollections.created, profile.id]
-  );
+  const createdByUser = useMemo(() => {
+    if (myRides.items.length > 0) {
+      return myRides.items;
+    }
+
+    return rideCollections.created.filter((ride) => ride.owner?.id === profile.id);
+  }, [myRides.items, rideCollections.created, profile.id]);
 
   const tabData = useMemo(
     () => ({
@@ -116,6 +120,9 @@ const RidesScreen: React.FC<RidesScreenProps> = ({ onRidePress }) => {
         { label: 'Slots', value: capacityLabel },
       ].filter((meta): meta is { label: string; value: string } => Boolean(meta));
 
+      const ownerName = item.owner?.name ?? 'Host pending';
+      const ownerHandle = item.owner?.handle ?? '';
+
       return (
         <TouchableOpacity
           activeOpacity={0.85}
@@ -139,8 +146,8 @@ const RidesScreen: React.FC<RidesScreenProps> = ({ onRidePress }) => {
             ))}
           </View>
           <View style={styles.ownerRow}>
-            <Text style={styles.ownerText}>Host • {item.owner.name}</Text>
-            <Text style={styles.ownerText}>{item.owner.handle}</Text>
+            <Text style={styles.ownerText}>Host • {ownerName}</Text>
+            {ownerHandle ? <Text style={styles.ownerText}>{ownerHandle}</Text> : null}
           </View>
         </TouchableOpacity>
       );

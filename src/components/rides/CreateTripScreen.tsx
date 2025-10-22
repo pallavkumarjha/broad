@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Alert,
   Platform,
   ScrollView,
   Text,
@@ -13,7 +14,10 @@ import DateTimePicker, {
   DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
 import { useTheme } from '../../hooks/useTheme';
+import { useAppStore } from '../../store';
 import BackButton from '../common/BackButton';
+import { RideService } from '../../services/rideService';
+import type { CreateRidePayload } from '../../services/rideService';
 import { createStyles } from './CreateTripScreen.styles';
 
 type Option = {
@@ -146,11 +150,44 @@ const formatMeetTime = (date: Date) =>
     minute: '2-digit',
   });
 
+const combineDateAndTime = (date: Date, time: Date) => {
+  const combined = new Date(date);
+  combined.setHours(time.getHours(), time.getMinutes(), 0, 0);
+  return combined;
+};
+
+const padTimeUnit = (value: number) => String(value).padStart(2, '0');
+
+const formatDateISO = (date: Date) => {
+  const year = date.getFullYear();
+  const month = padTimeUnit(date.getMonth() + 1);
+  const day = padTimeUnit(date.getDate());
+  return `${year}-${month}-${day}`;
+};
+
+const formatDateTimeWithOffset = (date: Date) => {
+  const year = date.getFullYear();
+  const month = padTimeUnit(date.getMonth() + 1);
+  const day = padTimeUnit(date.getDate());
+  const hours = padTimeUnit(date.getHours());
+  const minutes = padTimeUnit(date.getMinutes());
+  const seconds = padTimeUnit(date.getSeconds());
+
+  const offsetMinutesTotal = date.getTimezoneOffset();
+  const offsetSign = offsetMinutesTotal > 0 ? '-' : '+';
+  const absoluteOffset = Math.abs(offsetMinutesTotal);
+  const offsetHours = padTimeUnit(Math.floor(absoluteOffset / 60));
+  const offsetMinutes = padTimeUnit(absoluteOffset % 60);
+
+  return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}${offsetSign}${offsetHours}:${offsetMinutes}`;
+};
+
 const CreateTripScreen: React.FC = () => {
   const theme = useTheme();
   const { colors, isDark } = theme;
   const styles = useMemo(() => createStyles({ colors, isDark }), [colors, isDark]);
   const nextSaturday = useMemo(() => getNextWeekday(6), []);
+  const setRideCollections = useAppStore((state) => state.setRideCollections);
 
   const [rideName, setRideName] = useState('Sunrise Sprint Loop');
   const [rideTagline, setRideTagline] = useState('Golden-hour Hudson escape with espresso cooldown.');
@@ -168,6 +205,7 @@ const CreateTripScreen: React.FC = () => {
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const communicationChips = useMemo(
     () => [
@@ -237,6 +275,12 @@ const CreateTripScreen: React.FC = () => {
   const placeholderColor = colors.textSecondary;
   const formattedRideDate = useMemo(() => formatRideDate(rideDate), [rideDate]);
   const formattedMeetTime = useMemo(() => formatMeetTime(meetTime), [meetTime]);
+  const primaryDisabled = !isCurrentStepComplete || (isLastStep && isSubmitting);
+  const primaryButtonLabel = isLastStep
+    ? isSubmitting
+      ? 'Publishing…'
+      : 'Publish ride details'
+    : 'Continue';
 
   const handleToggleChip = useCallback((value: string) => {
     setCommSignals((prev) =>
@@ -250,18 +294,101 @@ const CreateTripScreen: React.FC = () => {
     );
   }, []);
 
+  const handlePublish = useCallback(async () => {
+    if (isSubmitting) {
+      return;
+    }
+
+    const trimmedRideName = rideName.trim();
+    const trimmedLocation = meetLocation.trim();
+    const trimmedTagline = rideTagline.trim();
+    const trimmedGearCallout = gearCallout.trim();
+    const maxRidersValue = Number.parseInt(maxRiders, 10);
+
+    if (!trimmedRideName) {
+      Alert.alert('Missing ride name', 'Please add a name before publishing.');
+      return;
+    }
+
+    if (Number.isNaN(maxRidersValue) || maxRidersValue <= 0) {
+      Alert.alert('Invalid rider limit', 'Set the maximum riders to a positive number.');
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      const meetupDate = combineDateAndTime(rideDate, meetTime);
+
+      const payload: CreateRidePayload = {
+        title: trimmedRideName,
+        name: trimmedRideName,
+        tagline: trimmedTagline,
+        dateISO: formatDateISO(rideDate),
+        meetupISO: formatDateTimeWithOffset(meetupDate),
+        meetLocation: trimmedLocation,
+        startsAt: formatDateTimeWithOffset(meetupDate),
+        pace,
+        distance,
+        maxRiders: maxRidersValue,
+        gearCallout: trimmedGearCallout,
+        commSignals,
+        safetyChecks: safetySelections,
+      };
+
+      if (trimmedLocation) {
+        payload.meetupLocation = {
+          latitude: null,
+          longitude: null,
+          address: trimmedLocation,
+        };
+      }
+
+      const createdRide = await RideService.createRide(payload);
+
+      const { rides } = useAppStore.getState();
+      setRideCollections({
+        ...rides,
+        created: [createdRide, ...rides.created.filter((ride) => ride.id !== createdRide.id)],
+      });
+
+      Alert.alert('Ride submitted', 'Your trip details have been published.');
+    } catch (error) {
+      let message = 'Something went wrong while creating the ride. Please try again.';
+      if (error instanceof Error && error.message) {
+        message = error.message;
+      }
+      Alert.alert('Unable to publish', message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [
+    commSignals,
+    distance,
+    gearCallout,
+    isSubmitting,
+    maxRiders,
+    meetLocation,
+    meetTime,
+    pace,
+    rideDate,
+    rideName,
+    rideTagline,
+    safetySelections,
+    setRideCollections,
+  ]);
+
   const handleNext = useCallback(() => {
     if (!isCurrentStepComplete) {
       return;
     }
 
     if (isLastStep) {
-      console.log('Publish ride details tapped');
+      handlePublish();
       return;
     }
 
     setActiveStepIndex((prev) => Math.min(prev + 1, steps.length - 1));
-  }, [isCurrentStepComplete, isLastStep]);
+  }, [handlePublish, isCurrentStepComplete, isLastStep]);
 
   const handleBack = useCallback(() => {
     setActiveStepIndex((prev) => Math.max(prev - 1, 0));
@@ -658,13 +785,13 @@ const CreateTripScreen: React.FC = () => {
             accessibilityRole="button"
             accessibilityLabel={
               isLastStep
-                ? 'Publish ride details'
+                ? primaryButtonLabel
                 : `Continue to ${steps[activeStepIndex + 1]?.title ?? 'next step'}`
             }
             activeOpacity={0.9}
-            style={[styles.primaryButton, !isCurrentStepComplete && styles.primaryButtonDisabled]}
+            style={[styles.primaryButton, primaryDisabled && styles.primaryButtonDisabled]}
             onPress={handleNext}
-            disabled={!isCurrentStepComplete}
+            disabled={primaryDisabled}
           >
             <LinearGradient
               colors={[colors.accent, colors.accentDark]}
@@ -672,9 +799,7 @@ const CreateTripScreen: React.FC = () => {
               end={{ x: 1, y: 1 }}
               style={styles.primaryButtonGradient}
             >
-              <Text style={styles.primaryButtonLabel}>
-                {isLastStep ? 'Publish ride details' : 'Continue'}
-              </Text>
+              <Text style={styles.primaryButtonLabel}>{primaryButtonLabel}</Text>
             </LinearGradient>
           </TouchableOpacity>
         </View>
@@ -685,6 +810,7 @@ const CreateTripScreen: React.FC = () => {
             accessibilityLabel="Save ride as draft"
             activeOpacity={0.85}
             style={styles.draftButton}
+            disabled={isSubmitting}
           >
             <Text style={styles.draftButtonLabel}>Save as draft & send to crew later</Text>
           </TouchableOpacity>

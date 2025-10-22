@@ -1,13 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Image,
-  Platform,
-  SafeAreaView,
-  ScrollView,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Platform, SafeAreaView, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '../../hooks/useTheme';
 import { createStyles } from './HomeScreen.styles';
@@ -19,6 +11,8 @@ import GarageScreen from '../garage/GarageScreen';
 import ProfileScreen from '../profile/ProfileScreen';
 import OverviewScreen from '../overview/OverviewScreen';
 import type { RideDetails } from '../rides/types';
+import { RideService } from '../../services/rideService';
+import { useAppStore } from '../../store';
 
 const NAV_ITEMS: HomeBottomNavItem[] = [
   {
@@ -66,6 +60,8 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
   const [activeTab, setActiveTab] = useState<string>(NAV_ITEMS[0].key);
   const [activeRide, setActiveRide] = useState<RideDetails | null>(null);
   const [isRideSheetVisible, setRideSheetVisible] = useState(false);
+  const setMyRides = useAppStore((state) => state.setMyRides);
+  const myRidesLastFetchedAt = useAppStore((state) => state.myRides.lastFetchedAt);
 
   const handleTabPress = useCallback((tabKey: string) => {
     setActiveTab(tabKey);
@@ -79,6 +75,29 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ onLogout }) => {
   const closeRideDetails = useCallback(() => {
     setRideSheetVisible(false);
   }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchMyRides = async () => {
+      try {
+        const result = await RideService.getMyRides();
+        if (isMounted) {
+          setMyRides(result);
+        }
+      } catch (error) {
+        console.error('Failed to fetch rides created by the user', error);
+      }
+    };
+
+    if (!myRidesLastFetchedAt) {
+      fetchMyRides();
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [myRidesLastFetchedAt, setMyRides]);
 
   useEffect(() => {
     if (isRideSheetVisible) {

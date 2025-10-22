@@ -1,5 +1,6 @@
 import { RideDetails } from '../components/rides/types';
 import { userProfile } from './profile';
+import { enrichRideCollection } from '../utils/rideDisplay';
 
 const novaOwner = {
   id: userProfile.id,
@@ -440,8 +441,36 @@ export const createdRides: RideDetails[] = [
 ];
 
 export const rideCollections = {
-  upcoming: upcomingRides,
-  nearby: nearbyRides,
-  created: createdRides,
-  featuredUpcoming: userUpcomingRide,
+  upcoming: enrichRideCollection(
+    upcomingRides.map((ride) => ({
+      ...ride,
+      maxRiders: ride.capacity.totalSlots,
+      meetupISO: ride.metadata.meetupISO,
+      dateISO: ride.metadata.dateISO,
+    }))
+  ),
+  nearby: enrichRideCollection(
+    nearbyRides.map((ride) => ({
+      ...ride,
+      maxRiders: ride.capacity.totalSlots,
+      meetupISO: ride.metadata.meetupISO,
+      dateISO: ride.metadata.dateISO,
+    }))
+  ),
+  created: enrichRideCollection(
+    createdRides.map((ride) => ({
+      ...ride,
+      maxRiders: ride.capacity.totalSlots,
+      meetupISO: ride.metadata.meetupISO,
+      dateISO: ride.metadata.dateISO,
+    }))
+  ),
+  featuredUpcoming: enrichRideCollection([
+    {
+      ...userUpcomingRide,
+      maxRiders: userUpcomingRide.capacity.totalSlots,
+      meetupISO: userUpcomingRide.metadata.meetupISO,
+      dateISO: userUpcomingRide.metadata.dateISO,
+    },
+  ])[0],
 };

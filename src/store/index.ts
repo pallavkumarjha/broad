@@ -6,6 +6,8 @@ import { garageDashboardData } from '../data/garage';
 import type { UserProfile } from '../data/profile';
 import type { RideDetails } from '../components/rides/types';
 import type { GarageDashboardData } from '../data/garage';
+import type { GetMyRidesResult, MyRidesPagination } from '../services/rideService';
+import { enrichRideCollection } from '../utils/rideDisplay';
 import { getPersistStorage } from '../utils/persistStorage';
 
 // Define the app state interface
@@ -26,6 +28,11 @@ interface AppState {
     created: RideDetails[];
     featuredUpcoming: RideDetails;
   };
+  myRides: {
+    items: RideDetails[];
+    meta: MyRidesPagination | null;
+    lastFetchedAt: string | null;
+  };
   garageDashboard: GarageDashboardData;
   
   // UI state
@@ -43,6 +50,7 @@ interface AppState {
   clearUser: () => void;
   setProfile: (profile: UserProfile) => void;
   setRideCollections: (rides: AppState['rides']) => void;
+  setMyRides: (payload: GetMyRidesResult) => void;
   setGarageDashboard: (dashboard: GarageDashboardData) => void;
   updateGarageDashboard: (
     updater: (current: GarageDashboardData) => GarageDashboardData
@@ -96,6 +104,17 @@ export const useAppStore = create<AppState>()(
       },
       profile: userProfile,
       rides: rideCollections,
+      myRides: {
+        items: rideCollections.created,
+        meta: {
+          totalItems: rideCollections.created.length,
+          page: 1,
+          limit: Math.max(rideCollections.created.length, 1),
+          hasNextPage: false,
+          hasPreviousPage: false,
+        },
+        lastFetchedAt: null,
+      },
       garageDashboard: garageDashboardData,
       ui: {
         isLoading: false,
@@ -144,10 +163,34 @@ export const useAppStore = create<AppState>()(
       setRideCollections: (rideData) =>
         set(
           {
-            rides: rideData,
+            rides: {
+              upcoming: enrichRideCollection(rideData.upcoming),
+              nearby: enrichRideCollection(rideData.nearby),
+              created: enrichRideCollection(rideData.created),
+              featuredUpcoming: enrichRideCollection([rideData.featuredUpcoming])[0],
+            },
           },
           false,
           'setRideCollections'
+        ),
+      setMyRides: (payload) =>
+        set(
+          (state) => {
+            const enriched = enrichRideCollection(payload.rides);
+            return {
+              myRides: {
+                items: enriched,
+                meta: payload.meta,
+                lastFetchedAt: new Date().toISOString(),
+              },
+              rides: {
+                ...state.rides,
+                created: enriched,
+              },
+            };
+          },
+          false,
+          'setMyRides'
         ),
       setGarageDashboard: (dashboardData) =>
         set(
@@ -225,6 +268,7 @@ export const useIsLoading = () => useAppStore((state) => state.ui.isLoading);
 export const useTheme = () => useAppStore((state) => state.ui.theme);
 export const useProfile = () => useAppStore((state) => state.profile);
 export const useRideCollections = () => useAppStore((state) => state.rides);
+export const useMyRides = () => useAppStore((state) => state.myRides);
 export const useGarageDashboard = () =>
   useAppStore((state) => state.garageDashboard);
 export const useAuthSession = () => useAppStore((state) => state.authSession);
