@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -20,6 +20,7 @@ import type {
   GarageUpcomingTask,
 } from '../../data/garage';
 import type { GarageBike } from '../../data/profile';
+import { GarageAPI } from '../../services/garage';
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('en-US', {
@@ -187,6 +188,7 @@ const GarageScreen: React.FC = () => {
     (state) => state.updateGarageDashboard
   );
   const { garage } = profile;
+  const garageIdRef = useRef<string | null>(null);
 
   const primaryBike = useMemo(
     () => garage.bikes.find((bike) => bike.id === garage.primaryBikeId),
@@ -251,6 +253,96 @@ const GarageScreen: React.FC = () => {
 
   const [activeModal, setActiveModal] = useState<ModalState | null>(null);
   const [formState, setFormState] = useState<Record<string, string>>({});
+
+  // Initial load from API
+  useEffect(() => {
+    (async () => {
+      try {
+        // Ensure a garage exists and fetch dashboard
+        const list = await GarageAPI.listMyGarages();
+        let gId = list.garages?.[0]?.id as string | undefined;
+        if (!gId) {
+          const created = await GarageAPI.createGarage({ label: 'Main Garage' });
+          gId = created.garage.id;
+        }
+        garageIdRef.current = gId!;
+        const dashboard = await GarageAPI.getDashboard(gId!);
+
+        // Populate dashboard store
+        updateGarageDashboard((current) => ({
+          ...current,
+          serviceHistory: dashboard.serviceHistory.map((e) => ({
+            id: e.id,
+            title: e.title,
+            dateISO: e.date,
+            summary: e.summary ?? '',
+          })),
+          upcomingTasks: dashboard.upcomingTasks,
+          documents: dashboard.documents.map((d) => ({
+            id: d.id,
+            title: d.title,
+            status: d.status as GarageDocument['status'],
+            updatedISO: d.updatedOn,
+            expiresISO: d.expiryDate ?? undefined,
+            storage: d.storage,
+          })),
+          workspaceNotes: dashboard.workspaceNotes ?? '',
+        }));
+
+        // Populate primary and fleet from motorcycles
+        const primaryId = dashboard.primaryBikeId;
+        const bikes = dashboard.motorcycles ?? [];
+        const primary = bikes.find((b: any) => b.id === primaryId) || bikes[0];
+        if (primary) {
+          setPrimaryStats({
+            id: primary.id,
+            nickname: primary.nickname ?? null,
+            model: primary.model,
+            year: Number(primary.year ?? new Date().getFullYear()),
+            colorway: primary.colorway ?? '—',
+            odometer: Number(primary.odometer_km ?? 0),
+            plate: primary.plate ?? '',
+            lastServiceISO: primary.last_serviced_at ?? new Date().toISOString().slice(0, 10),
+            nextServiceISO: primary.next_service_on ?? new Date().toISOString().slice(0, 10),
+            lastServiceFocus: '',
+          });
+        }
+        const fleet = bikes
+          .filter((b: any) => !primary || b.id !== primary.id)
+          .map((b: any) => ({
+            id: b.id,
+            model: b.model,
+            nickname: b.nickname ?? undefined,
+            year: Number(b.year ?? new Date().getFullYear()),
+            category: b.category ?? 'Custom',
+            colorway: b.colorway ?? '—',
+            mileageKm: Number(b.odometer_km ?? 0),
+            plate: b.plate ?? '',
+            setup: {
+              tires: 'TBD',
+              suspension: 'TBD',
+              drivetrain: 'TBD',
+              brakes: 'TBD',
+            },
+            service: {
+              lastServiceISO:
+                b.last_serviced_at ?? new Date().toISOString().slice(0, 10),
+              nextServiceISO:
+                b.next_service_on ?? new Date().toISOString().slice(0, 10),
+              odometerAtServiceKm: Number(b.odometer_km ?? 0),
+              focus: [],
+              nextChecklist: [],
+              history: [],
+            },
+            mods: [],
+            highlights: [],
+          })) as GarageBike[];
+        setFleetBikesState(fleet);
+      } catch (e) {
+        // ignore and keep mock data
+      }
+    })();
+  }, []);
 
   useEffect(() => {
     if (activeModal?.initial) {
@@ -412,6 +504,19 @@ const GarageScreen: React.FC = () => {
           break;
         }
         const odometer = Number(formState.odometer ?? heroData.odometer);
+        // Persist to API (best-effort)
+        if (garageIdRef.current) {
+          const updates: any = {
+            nickname: formState.nickname ?? heroData.nickname,
+            colorway: formState.colorway ?? heroData.colorway,
+            plate: formState.plate ?? heroData.plate,
+            next_service_on: formState.nextServiceISO || heroData.nextServiceISO,
+          };
+          GarageAPI.updateMotorcycle(heroData.id, updates).catch(() => {});
+          if (!Number.isNaN(odometer)) {
+            GarageAPI.updateOdometer(heroData.id, odometer).catch(() => {});
+          }
+        }
         setPrimaryStats({
           id: heroData.id,
           nickname: formState.nickname ?? heroData.nickname,
@@ -431,7 +536,7 @@ const GarageScreen: React.FC = () => {
         const mileage = Number(formState.mileageKm ?? '0');
         const nextServiceISO =
           formState.nextServiceISO || new Date().toISOString().slice(0, 10);
-        const newBike: GarageBike = {
+        const localBike: GarageBike = {
           id: `fleet-${Date.now()}`,
           model: formState.model || formState.nickname || 'Custom Build',
           nickname: formState.nickname?.trim() || undefined,
@@ -457,7 +562,20 @@ const GarageScreen: React.FC = () => {
           mods: [],
           highlights: [],
         };
-        setFleetBikesState((prev) => [...prev, newBike]);
+        setFleetBikesState((prev) => [...prev, localBike]);
+        if (garageIdRef.current) {
+          const payload = {
+            model: localBike.model,
+            nickname: localBike.nickname,
+            year: localBike.year,
+            category: localBike.category,
+            colorway: localBike.colorway,
+            odometer_km: localBike.mileageKm,
+            plate: localBike.plate,
+            next_service_on: localBike.service.nextServiceISO,
+          };
+          GarageAPI.createMotorcycle(garageIdRef.current, payload).catch(() => {});
+        }
         break;
       }
       case 'editFleet': {
@@ -482,6 +600,21 @@ const GarageScreen: React.FC = () => {
               : item
           )
         );
+        if (garageIdRef.current) {
+          const payload = {
+            nickname: formState.nickname || undefined,
+            model: formState.model || undefined,
+            year: formState.year ? Number(formState.year) : undefined,
+            category: formState.category || undefined,
+            plate: formState.plate || undefined,
+            next_service_on: formState.nextServiceISO || undefined,
+          };
+          GarageAPI.updateMotorcycle(bike.id, payload).catch(() => {});
+          const od = Number(formState.mileageKm);
+          if (!Number.isNaN(od)) {
+            GarageAPI.updateOdometer(bike.id, od).catch(() => {});
+          }
+        }
         break;
       }
       case 'addService': {
@@ -520,10 +653,23 @@ const GarageScreen: React.FC = () => {
       case 'addTask': {
         const label = formState.label?.trim();
         if (label) {
-          updateUpcomingTasks((prev) => [
-            ...prev,
-            { id: `task-${Date.now()}`, label },
-          ]);
+          if (garageIdRef.current) {
+            GarageAPI.addTask(garageIdRef.current, label)
+              .then((res) => {
+                updateUpcomingTasks((prev) => [...prev, { id: res.task.id, label: res.task.label }]);
+              })
+              .catch(() => {
+                updateUpcomingTasks((prev) => [
+                  ...prev,
+                  { id: `task-${Date.now()}`, label },
+                ]);
+              });
+          } else {
+            updateUpcomingTasks((prev) => [
+              ...prev,
+              { id: `task-${Date.now()}`, label },
+            ]);
+          }
         }
         break;
       }
@@ -536,6 +682,7 @@ const GarageScreen: React.FC = () => {
               : item
           )
         );
+        GarageAPI.updateTask(task.id, formState.label?.trim() || task.label).catch(() => {});
         break;
       }
       case 'addDocument': {
@@ -559,6 +706,15 @@ const GarageScreen: React.FC = () => {
           storage: formState.storage || 'Storage not noted',
         };
         updateDocuments((prev) => [...prev, newDoc]);
+        if (garageIdRef.current) {
+          GarageAPI.addDocument(garageIdRef.current, {
+            title: newDoc.title,
+            status: newDoc.status,
+            updatedOn: newDoc.updatedISO,
+            expiryDate: newDoc.expiresISO ?? null,
+            storage: newDoc.storage,
+          }).catch(() => {});
+        }
         break;
       }
       case 'editDocument': {
@@ -588,12 +744,20 @@ const GarageScreen: React.FC = () => {
               : item
           )
         );
+        GarageAPI.updateDocument(doc.id, {
+          title: formState.title || doc.title,
+          status,
+          updatedOn: formState.updatedISO || doc.updatedISO,
+          expiryDate: formState.expiresISO || doc.expiresISO || null,
+          storage: formState.storage || doc.storage,
+        }).catch(() => {});
         break;
       }
       case 'deleteTask': {
         const task = payload as GarageUpcomingTask | undefined;
         if (task) {
           deleteTask(task.id);
+          GarageAPI.deleteTask(task.id).catch(() => {});
         }
         break;
       }
@@ -601,11 +765,15 @@ const GarageScreen: React.FC = () => {
         const doc = payload as GarageDocument | undefined;
         if (doc) {
           deleteDocument(doc.id);
+          GarageAPI.deleteDocument(doc.id).catch(() => {});
         }
         break;
       }
       case 'editNotes': {
         updateWorkspaceNotes(formState.workspaceNotes ?? workspaceNotes);
+        if (garageIdRef.current) {
+          GarageAPI.updateNotes(garageIdRef.current, formState.workspaceNotes ?? workspaceNotes).catch(() => {});
+        }
         break;
       }
       default:
