@@ -33,7 +33,7 @@ interface AppState {
     meta: MyRidesPagination | null;
     lastFetchedAt: string | null;
   };
-  garageDashboard: GarageDashboardData;
+  garageDashboard: GarageDashboardData | null;
   
   // UI state
   ui: {
@@ -51,7 +51,7 @@ interface AppState {
   setProfile: (profile: UserProfile) => void;
   setRideCollections: (rides: AppState['rides']) => void;
   setMyRides: (payload: GetMyRidesResult) => void;
-  setGarageDashboard: (dashboard: GarageDashboardData) => void;
+  setGarageDashboard: (dashboard: GarageDashboardData | null) => void;
   updateGarageDashboard: (
     updater: (current: GarageDashboardData) => GarageDashboardData
   ) => void;
@@ -203,7 +203,9 @@ export const useAppStore = create<AppState>()(
       updateGarageDashboard: (updater) =>
         set(
           (state) => ({
-            garageDashboard: updater(state.garageDashboard),
+            garageDashboard: state.garageDashboard
+              ? updater(state.garageDashboard)
+              : state.garageDashboard,
           }),
           false,
           'updateGarageDashboard'

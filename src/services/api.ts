@@ -64,6 +64,7 @@ export class ApiService {
     try {
       useAppStore.getState().setLoading(true);
       const response = await api.get(endpoint, { searchParams }).json<ApiResponse<T>>();
+      console.log('response', response);
       return response.data;
     } catch (error) {
       throw this.handleError(error);
